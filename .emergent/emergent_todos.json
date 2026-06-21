@@ -1,54 +1,30 @@
 [
   {
-    "content": "Phase 1: POC - Test HuggingFace API endpoint with all models",
-    "status": "completed"
+    "content": "Phase 6: Add background image to app",
+    "status": "in_progress"
   },
   {
-    "content": "Phase 1: POC - Verify response format (content + reasoning_content)",
-    "status": "completed"
+    "content": "Phase 6: Install Razorpay dependencies",
+    "status": "pending"
   },
   {
-    "content": "Phase 1: POC - Test streaming support",
-    "status": "completed"
+    "content": "Phase 6: Backend - Razorpay payment endpoints (subscription + credits)",
+    "status": "pending"
   },
   {
-    "content": "Phase 1: POC - Create model mapping (friendly names → model IDs)",
-    "status": "completed"
+    "content": "Phase 6: Frontend - Pricing page with INR plans",
+    "status": "pending"
   },
   {
-    "content": "Phase 2: Get design guidelines from design agent",
-    "status": "completed"
+    "content": "Phase 6: Design improvements - animations, transitions, color scheme",
+    "status": "pending"
   },
   {
-    "content": "Phase 2: Backend - FastAPI endpoints for chat, models, conversations",
-    "status": "completed"
+    "content": "Phase 6: Improved empty state and onboarding",
+    "status": "pending"
   },
   {
-    "content": "Phase 2: Frontend - ChatGPT-like UI with sidebar, chat panel, model selector",
-    "status": "completed"
-  },
-  {
-    "content": "Phase 2: Frontend - Markdown rendering, code highlighting, copy/regenerate",
-    "status": "completed"
-  },
-  {
-    "content": "Phase 2: MongoDB persistence for conversations and messages",
-    "status": "completed"
-  },
-  {
-    "content": "Phase 2: End-to-end testing with testing agent",
-    "status": "completed"
-  },
-  {
-    "content": "Phase 3: File/image upload functionality",
-    "status": "completed"
-  },
-  {
-    "content": "Phase 4: JWT authentication implementation",
-    "status": "completed"
-  },
-  {
-    "content": "Phase 5: Final QA and polish",
-    "status": "completed"
+    "content": "Phase 6: End-to-end testing",
+    "status": "pending"
   }
 ]
