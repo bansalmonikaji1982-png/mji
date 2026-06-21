@@ -313,6 +313,100 @@ class NiveAITester:
             self.log_test("Delete Conversation", False, str(e))
             return False
 
+    def test_get_pricing_plans(self):
+        """Test get pricing plans endpoint"""
+        try:
+            response = requests.get(f"{self.base_url}/pricing/plans", timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if 'plans' in data and 'credit_packs' in data:
+                    plans = data['plans']
+                    credit_packs = data['credit_packs']
+                    
+                    # Check for 4 subscription plans
+                    expected_plans = ['free', 'starter', 'pro', 'unlimited']
+                    plan_ids = [p['id'] for p in plans]
+                    
+                    # Check for 3 credit packs
+                    expected_packs = ['small', 'medium', 'large']
+                    pack_ids = [p['id'] for p in credit_packs]
+                    
+                    # Verify INR prices
+                    plan_prices = {p['id']: p['price_display'] for p in plans}
+                    pack_prices = {p['id']: p['price_display'] for p in credit_packs}
+                    
+                    if (len(plans) == 4 and all(pid in plan_ids for pid in expected_plans) and
+                        len(credit_packs) == 3 and all(pid in pack_ids for pid in expected_packs)):
+                        self.log_test("Get Pricing Plans", True, 
+                                    f"Found 4 plans: {plan_prices}, 3 packs: {pack_prices}")
+                        return True
+                    else:
+                        self.log_test("Get Pricing Plans", False, 
+                                    f"Expected 4 plans and 3 packs, got {len(plans)} plans and {len(credit_packs)} packs")
+                        return False
+                else:
+                    self.log_test("Get Pricing Plans", False, "Missing 'plans' or 'credit_packs' in response")
+                    return False
+            else:
+                self.log_test("Get Pricing Plans", False, f"Status: {response.status_code}")
+                return False
+        except Exception as e:
+            self.log_test("Get Pricing Plans", False, str(e))
+            return False
+
+    def test_get_user_subscription(self):
+        """Test get user subscription endpoint"""
+        try:
+            response = requests.get(
+                f"{self.base_url}/user/subscription",
+                headers={"Authorization": f"Bearer {self.token}"},
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                if 'credits' in data and 'plan' in data:
+                    credits = data['credits']
+                    plan = data['plan']
+                    self.log_test("Get User Subscription", True, 
+                                f"Plan: {plan}, Credits: {credits}")
+                    return True
+                else:
+                    self.log_test("Get User Subscription", False, "Missing 'credits' or 'plan' in response")
+                    return False
+            else:
+                self.log_test("Get User Subscription", False, f"Status: {response.status_code}")
+                return False
+        except Exception as e:
+            self.log_test("Get User Subscription", False, str(e))
+            return False
+
+    def test_activate_free_plan(self):
+        """Test activate free plan endpoint"""
+        try:
+            response = requests.post(
+                f"{self.base_url}/payment/activate-free",
+                headers={"Authorization": f"Bearer {self.token}"},
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                if data.get('success'):
+                    self.log_test("Activate Free Plan", True, 
+                                f"Free plan activated, credits: {data.get('credits', 'N/A')}")
+                    return True
+                else:
+                    self.log_test("Activate Free Plan", False, "Success flag not true")
+                    return False
+            else:
+                self.log_test("Activate Free Plan", False, f"Status: {response.status_code}")
+                return False
+        except Exception as e:
+            self.log_test("Activate Free Plan", False, str(e))
+            return False
+
     def print_summary(self):
         """Print test summary"""
         print("\n" + "="*60)
@@ -344,6 +438,9 @@ def main():
         ("User Login", tester.test_login),
         ("Get Current User", tester.test_get_me),
         ("Get Models", tester.test_get_models),
+        ("Get Pricing Plans", tester.test_get_pricing_plans),
+        ("Get User Subscription", tester.test_get_user_subscription),
+        ("Activate Free Plan", tester.test_activate_free_plan),
         ("Get Conversations", tester.test_get_conversations),
         ("Send Message", tester.test_send_message),
         ("Get Conversation Messages", tester.test_get_conversation_messages),

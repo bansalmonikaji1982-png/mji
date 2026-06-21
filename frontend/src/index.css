@@ -13,6 +13,7 @@
     
     --shadow-soft: 0 10px 30px rgba(0,0,0,0.35);
     --shadow-float: 0 18px 60px rgba(0,0,0,0.45);
+    --shadow-glow: 0 0 40px rgba(45, 212, 191, 0.15);
     
     --bg-noise-opacity: 0.06;
     
@@ -112,6 +113,53 @@ code {
     }
 }
 
+/* Background pattern */
+.bg-pattern {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-image: url('https://images.pexels.com/photos/3612932/pexels-photo-3612932.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=1200&w=1920');
+    background-size: cover;
+    background-position: center;
+    opacity: 0.15;
+}
+
+.dark .bg-pattern {
+    opacity: 0.25;
+}
+
+/* Gradient overlays */
+.gradient-hero {
+    background: 
+        radial-gradient(ellipse 80% 50% at 50% -20%, hsla(var(--nive-teal) / 0.3), transparent),
+        radial-gradient(ellipse 60% 40% at 100% 0%, hsla(var(--info) / 0.2), transparent),
+        radial-gradient(ellipse 50% 30% at 0% 100%, hsla(var(--nive-mint) / 0.15), transparent);
+}
+
+.gradient-subtle {
+    background: radial-gradient(900px circle at 20% 0%, hsla(var(--nive-teal) / 0.18), transparent 55%),
+                radial-gradient(700px circle at 90% 10%, hsla(var(--info) / 0.12), transparent 50%);
+}
+
+.gradient-card {
+    background: linear-gradient(135deg, hsla(var(--card)) 0%, hsla(var(--secondary) / 0.5) 100%);
+}
+
+/* Glass morphism */
+.glass {
+    background: hsla(var(--card) / 0.7);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid hsla(var(--border) / 0.5);
+}
+
+.glass-strong {
+    background: hsla(var(--card) / 0.85);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border: 1px solid hsla(var(--border) / 0.6);
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
     width: 8px;
@@ -157,11 +205,11 @@ code {
     border: none;
 }
 
-/* Message animations */
+/* Animations */
 @keyframes fadeInUp {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(16px);
     }
     to {
         opacity: 1;
@@ -169,8 +217,69 @@ code {
     }
 }
 
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+}
+
+@keyframes pulse-glow {
+    0%, 100% {
+        box-shadow: 0 0 20px hsla(var(--nive-teal) / 0.3);
+    }
+    50% {
+        box-shadow: 0 0 40px hsla(var(--nive-teal) / 0.5);
+    }
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: -200% 0;
+    }
+    100% {
+        background-position: 200% 0;
+    }
+}
+
 .animate-fade-in-up {
-    animation: fadeInUp 0.2s ease-out;
+    animation: fadeInUp 0.4s ease-out;
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.3s ease-out;
+}
+
+.animate-slide-in {
+    animation: slideInRight 0.3s ease-out;
+}
+
+.animate-float {
+    animation: float 6s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+}
+
+.animate-shimmer {
+    background: linear-gradient(90deg, transparent, hsla(var(--nive-teal) / 0.1), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
 }
 
 /* Thinking block animation */
@@ -191,6 +300,25 @@ code {
 *:focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
+}
+
+/* Transitions */
+.transition-all-smooth {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Hover effects */
+.hover-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-float);
+}
+
+.hover-glow:hover {
+    box-shadow: var(--shadow-glow);
 }
 
 @layer base {

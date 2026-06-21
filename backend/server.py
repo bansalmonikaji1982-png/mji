@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, UploadFile, File, Form
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, UploadFile, File, Form, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
@@ -17,6 +17,9 @@ import httpx
 import json
 import asyncio
 import base64
+import razorpay
+import hmac
+import hashlib
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -31,8 +34,69 @@ JWT_SECRET = os.environ.get('JWT_SECRET', 'nive-ai-super-secret-key-change-in-pr
 JWT_ALGORITHM = 'HS256'
 JWT_EXPIRATION_HOURS = 24
 
+# Razorpay Configuration
+RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
+RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
+razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
+
 # HuggingFace API Configuration
 HF_API_URL = "https://4idn-my-lovable-api.hf.space/v1/chat/completions"
+
+# Pricing Plans (in INR - paise for Razorpay)
+PRICING_PLANS = {
+    "free": {
+        "name": "Free",
+        "price": 0,
+        "price_display": "₹0",
+        "credits": 50,
+        "features": ["50 messages/month", "Basic models", "Standard support"]
+    },
+    "starter": {
+        "name": "Starter",
+        "price": 29900,  # ₹299 in paise
+        "price_display": "₹299",
+        "credits": 500,
+        "features": ["500 messages/month", "All models", "Priority support", "Chat history"]
+    },
+    "pro": {
+        "name": "Pro",
+        "price": 79900,  # ₹799 in paise
+        "price_display": "₹799",
+        "credits": 2000,
+        "features": ["2000 messages/month", "All models", "Priority support", "Unlimited history", "File uploads"]
+    },
+    "unlimited": {
+        "name": "Unlimited",
+        "price": 199900,  # ₹1999 in paise
+        "price_display": "₹1,999",
+        "credits": -1,  # Unlimited
+        "features": ["Unlimited messages", "All models", "24/7 Priority support", "Unlimited history", "File uploads", "API access"]
+    }
+}
+
+# Credit Packs (in INR - paise for Razorpay)
+CREDIT_PACKS = {
+    "small": {
+        "name": "100 Credits",
+        "credits": 100,
+        "price": 9900,  # ₹99 in paise
+        "price_display": "₹99"
+    },
+    "medium": {
+        "name": "500 Credits",
+        "credits": 500,
+        "price": 39900,  # ₹399 in paise
+        "price_display": "₹399",
+        "bonus": "20% bonus"
+    },
+    "large": {
+        "name": "1000 Credits",
+        "credits": 1000,
+        "price": 69900,  # ₹699 in paise
+        "price_display": "₹699",
+        "bonus": "40% bonus"
+    }
+}
 
 # Model Mapping - Friendly names to API model IDs
 # Using confirmed working models from HuggingFace proxy
@@ -719,6 +783,227 @@ async def root():
 @api_router.get("/health")
 async def health_check():
     return {"status": "healthy"}
+
+# ==================== PAYMENT ROUTES ====================
+
+class CreateOrderRequest(BaseModel):
+    plan_type: str  # 'subscription' or 'credits'
+    plan_id: str    # Plan key from PRICING_PLANS or CREDIT_PACKS
+
+class VerifyPaymentRequest(BaseModel):
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
+
+@api_router.get("/pricing/plans")
+async def get_pricing_plans():
+    """Get all subscription plans"""
+    return {
+        "plans": [
+            {"id": key, **plan}
+            for key, plan in PRICING_PLANS.items()
+        ],
+        "credit_packs": [
+            {"id": key, **pack}
+            for key, pack in CREDIT_PACKS.items()
+        ]
+    }
+
+@api_router.get("/user/subscription")
+async def get_user_subscription(user: dict = Depends(get_current_user)):
+    """Get current user's subscription status"""
+    subscription = await db.subscriptions.find_one({"user_id": user['id'], "status": "active"})
+    credits = await db.user_credits.find_one({"user_id": user['id']})
+    
+    return {
+        "subscription": serialize_doc(subscription) if subscription else None,
+        "credits": credits.get('balance', 50) if credits else 50,  # Default 50 free credits
+        "plan": subscription.get('plan_id', 'free') if subscription else 'free'
+    }
+
+@api_router.post("/payment/create-order")
+async def create_payment_order(
+    data: CreateOrderRequest,
+    user: dict = Depends(get_current_user)
+):
+    """Create a Razorpay order for subscription or credits"""
+    
+    if data.plan_type == 'subscription':
+        if data.plan_id not in PRICING_PLANS:
+            raise HTTPException(status_code=400, detail="Invalid plan")
+        plan = PRICING_PLANS[data.plan_id]
+        amount = plan['price']
+        description = f"Nive AI {plan['name']} Subscription"
+    elif data.plan_type == 'credits':
+        if data.plan_id not in CREDIT_PACKS:
+            raise HTTPException(status_code=400, detail="Invalid credit pack")
+        pack = CREDIT_PACKS[data.plan_id]
+        amount = pack['price']
+        description = f"Nive AI {pack['name']}"
+    else:
+        raise HTTPException(status_code=400, detail="Invalid plan type")
+    
+    if amount == 0:
+        # Free plan - no payment needed
+        return {"free": True, "plan_id": data.plan_id}
+    
+    try:
+        order = razorpay_client.order.create({
+            "amount": amount,
+            "currency": "INR",
+            "receipt": f"nive_{user['id'][:8]}_{uuid.uuid4().hex[:8]}",
+            "notes": {
+                "user_id": user['id'],
+                "plan_type": data.plan_type,
+                "plan_id": data.plan_id
+            }
+        })
+        
+        # Save order to database
+        await db.orders.insert_one({
+            "id": str(uuid.uuid4()),
+            "razorpay_order_id": order['id'],
+            "user_id": user['id'],
+            "plan_type": data.plan_type,
+            "plan_id": data.plan_id,
+            "amount": amount,
+            "status": "created",
+            "created_at": datetime.now(timezone.utc)
+        })
+        
+        return {
+            "order_id": order['id'],
+            "amount": amount,
+            "currency": "INR",
+            "key_id": RAZORPAY_KEY_ID,
+            "description": description,
+            "prefill": {
+                "name": user.get('name', ''),
+                "email": user.get('email', '')
+            }
+        }
+    except Exception as e:
+        logger.error(f"Razorpay order creation failed: {e}")
+        raise HTTPException(status_code=500, detail="Failed to create order")
+
+@api_router.post("/payment/verify")
+async def verify_payment(
+    data: VerifyPaymentRequest,
+    user: dict = Depends(get_current_user)
+):
+    """Verify Razorpay payment and activate subscription/credits"""
+    
+    # Verify signature
+    try:
+        message = f"{data.razorpay_order_id}|{data.razorpay_payment_id}"
+        expected_signature = hmac.new(
+            RAZORPAY_KEY_SECRET.encode(),
+            message.encode(),
+            hashlib.sha256
+        ).hexdigest()
+        
+        if expected_signature != data.razorpay_signature:
+            raise HTTPException(status_code=400, detail="Invalid payment signature")
+    except Exception as e:
+        logger.error(f"Signature verification failed: {e}")
+        raise HTTPException(status_code=400, detail="Payment verification failed")
+    
+    # Get order details
+    order = await db.orders.find_one({"razorpay_order_id": data.razorpay_order_id})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if order['user_id'] != user['id']:
+        raise HTTPException(status_code=403, detail="Unauthorized")
+    
+    # Update order status
+    await db.orders.update_one(
+        {"razorpay_order_id": data.razorpay_order_id},
+        {"$set": {
+            "status": "paid",
+            "razorpay_payment_id": data.razorpay_payment_id,
+            "paid_at": datetime.now(timezone.utc)
+        }}
+    )
+    
+    # Process based on plan type
+    if order['plan_type'] == 'subscription':
+        plan = PRICING_PLANS[order['plan_id']]
+        
+        # Deactivate existing subscription
+        await db.subscriptions.update_many(
+            {"user_id": user['id'], "status": "active"},
+            {"$set": {"status": "cancelled"}}
+        )
+        
+        # Create new subscription
+        subscription = {
+            "id": str(uuid.uuid4()),
+            "user_id": user['id'],
+            "plan_id": order['plan_id'],
+            "status": "active",
+            "credits_per_month": plan['credits'],
+            "started_at": datetime.now(timezone.utc),
+            "expires_at": datetime.now(timezone.utc) + timedelta(days=30)
+        }
+        await db.subscriptions.insert_one(subscription)
+        
+        # Add credits
+        if plan['credits'] > 0:
+            await db.user_credits.update_one(
+                {"user_id": user['id']},
+                {"$set": {"balance": plan['credits'], "updated_at": datetime.now(timezone.utc)}},
+                upsert=True
+            )
+        
+        return {"success": True, "type": "subscription", "plan": plan['name']}
+        
+    elif order['plan_type'] == 'credits':
+        pack = CREDIT_PACKS[order['plan_id']]
+        
+        # Add credits to user balance
+        await db.user_credits.update_one(
+            {"user_id": user['id']},
+            {
+                "$inc": {"balance": pack['credits']},
+                "$set": {"updated_at": datetime.now(timezone.utc)}
+            },
+            upsert=True
+        )
+        
+        return {"success": True, "type": "credits", "credits_added": pack['credits']}
+    
+    return {"success": True}
+
+@api_router.post("/payment/activate-free")
+async def activate_free_plan(user: dict = Depends(get_current_user)):
+    """Activate free plan for user"""
+    
+    # Check if user already has a subscription
+    existing = await db.subscriptions.find_one({"user_id": user['id'], "status": "active"})
+    if existing:
+        return {"success": True, "message": "Already have an active plan"}
+    
+    # Create free subscription
+    subscription = {
+        "id": str(uuid.uuid4()),
+        "user_id": user['id'],
+        "plan_id": "free",
+        "status": "active",
+        "credits_per_month": 50,
+        "started_at": datetime.now(timezone.utc),
+        "expires_at": None  # Free plan doesn't expire
+    }
+    await db.subscriptions.insert_one(subscription)
+    
+    # Set initial credits
+    await db.user_credits.update_one(
+        {"user_id": user['id']},
+        {"$set": {"balance": 50, "updated_at": datetime.now(timezone.utc)}},
+        upsert=True
+    )
+    
+    return {"success": True, "credits": 50}
 
 # Include the router in the main app
 app.include_router(api_router)

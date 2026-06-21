@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
+import { motion } from 'framer-motion';
 import axios from 'axios';
 import { toast } from 'sonner';
 import Sidebar from '../components/chat/Sidebar';
@@ -18,6 +20,7 @@ const API = `${BACKEND_URL}/api`;
 export default function ChatPage() {
   const { user, token, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
   
   const [conversations, setConversations] = useState([]);
   const [activeConversation, setActiveConversation] = useState(null);
@@ -27,6 +30,7 @@ export default function ChatPage() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loadingConversations, setLoadingConversations] = useState(true);
+  const [userCredits, setUserCredits] = useState(50);
   
   const abortControllerRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -51,6 +55,22 @@ export default function ChatPage() {
     };
     fetchModels();
   }, []);
+  
+  // Fetch user subscription/credits
+  useEffect(() => {
+    const fetchSubscription = async () => {
+      if (!token) return;
+      try {
+        const response = await axios.get(`${API}/user/subscription`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setUserCredits(response.data.credits);
+      } catch (error) {
+        console.error('Failed to fetch subscription:', error);
+      }
+    };
+    fetchSubscription();
+  }, [token]);
 
   // Fetch conversations
   const fetchConversations = useCallback(async () => {
@@ -398,15 +418,21 @@ export default function ChatPage() {
       onDeleteConversation={deleteConversation}
       onRenameConversation={renameConversation}
       user={user}
+      userCredits={userCredits}
       onLogout={logout}
+      onNavigateToPricing={() => navigate('/pricing')}
       loading={loadingConversations}
     />
   );
 
   return (
-    <div className="flex h-screen bg-background">
+    <div className="flex h-screen bg-background relative">
+      {/* Background */}
+      <div className="bg-pattern" />
+      <div className="gradient-subtle absolute inset-0 pointer-events-none" />
+      
       {/* Desktop Sidebar */}
-      <div className="hidden md:block w-80 flex-shrink-0">
+      <div className="hidden md:block w-80 flex-shrink-0 relative z-10">
         {sidebarContent}
       </div>
 
@@ -418,7 +444,12 @@ export default function ChatPage() {
       </Sheet>
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <motion.div 
+        className="flex-1 flex flex-col min-w-0 relative z-10"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3 }}
+      >
         <ChatHeader
           models={models}
           selectedModel={selectedModel}
@@ -426,7 +457,9 @@ export default function ChatPage() {
           theme={theme}
           onThemeToggle={toggleTheme}
           user={user}
+          userCredits={userCredits}
           onLogout={logout}
+          onNavigateToPricing={() => navigate('/pricing')}
           mobileMenuButton={
             <Button
               variant="ghost"
@@ -464,7 +497,7 @@ export default function ChatPage() {
           isStreaming={isStreaming}
           token={token}
         />
-      </div>
+      </motion.div>
     </div>
   );
 }

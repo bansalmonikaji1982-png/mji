@@ -5,6 +5,7 @@ import { Toaster } from "./components/ui/sonner";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ChatPage from "./pages/ChatPage";
+import PricingPage from "./pages/PricingPage";
 import "@/App.css";
 
 // Protected Route Component
@@ -13,8 +14,13 @@ const ProtectedRoute = ({ children }) => {
   
   if (loading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
+      <div className="h-screen flex items-center justify-center bg-background relative">
+        <div className="bg-pattern" />
+        <div className="gradient-hero absolute inset-0" />
+        <div className="relative z-10 flex flex-col items-center gap-4">
+          <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full" />
+          <p className="text-muted-foreground animate-pulse">Loading Nive AI...</p>
+        </div>
       </div>
     );
   }
@@ -32,8 +38,13 @@ const PublicRoute = ({ children }) => {
   
   if (loading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
+      <div className="h-screen flex items-center justify-center bg-background relative">
+        <div className="bg-pattern" />
+        <div className="gradient-hero absolute inset-0" />
+        <div className="relative z-10 flex flex-col items-center gap-4">
+          <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full" />
+          <p className="text-muted-foreground animate-pulse">Loading Nive AI...</p>
+        </div>
       </div>
     );
   }
@@ -63,6 +74,10 @@ function AppRoutes() {
             <RegisterPage />
           </PublicRoute>
         }
+      />
+      <Route
+        path="/pricing"
+        element={<PricingPage />}
       />
       <Route
         path="/"
