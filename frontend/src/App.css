@@ -1,34 +1,181 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+/* Nive AI Custom Styles */
+
+/* Display font for headings */
+.font-display {
+    font-family: var(--font-display);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
+/* Body font */
+.font-body {
+    font-family: var(--font-body);
+}
+
+/* Chat layout */
+.chat-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    height: 100vh;
+}
+
+@media (max-width: 768px) {
+    .chat-layout {
+        grid-template-columns: 1fr;
     }
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
+/* Message bubbles */
+.message-user {
+    margin-left: auto;
+    max-width: 92%;
+    border-radius: 1rem;
+    padding: 0.75rem 1rem;
+    background: hsl(var(--secondary) / 0.7);
+    border: 1px solid hsl(var(--border));
+}
+
+@media (min-width: 768px) {
+    .message-user {
+        max-width: 78%;
+    }
+}
+
+.message-assistant {
+    margin-right: auto;
+    max-width: 92%;
+    border-radius: 1rem;
+    padding: 0.75rem 1rem;
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    position: relative;
+}
+
+@media (min-width: 768px) {
+    .message-assistant {
+        max-width: 78%;
+    }
+}
+
+.message-assistant::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.75rem;
+    bottom: 0.75rem;
+    width: 2px;
+    background: hsl(var(--nive-teal));
+    border-radius: 1px;
+}
+
+/* Sidebar */
+.sidebar {
+    background: hsl(var(--card));
+    border-right: 1px solid hsl(var(--border));
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.75rem;
+    transition: background-color 0.15s ease;
+}
+
+.sidebar-item:hover {
+    background: hsl(var(--secondary) / 0.6);
+}
+
+.sidebar-item.active {
+    background: hsl(var(--secondary) / 0.8);
+    border: 1px solid hsl(var(--border));
+}
+
+/* Code block styling */
+.code-block-wrapper {
+    position: relative;
+    margin: 1rem 0;
+}
+
+.code-block-wrapper pre {
+    margin: 0;
+    padding: 1rem;
+    padding-top: 2.5rem;
+    overflow-x: auto;
+}
+
+.code-block-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    background: hsl(var(--border));
+    border-radius: var(--radius) var(--radius) 0 0;
+    font-size: 0.75rem;
+    color: hsl(var(--muted-foreground));
+}
+
+/* Streaming cursor */
+.streaming-cursor::after {
+    content: '▊';
+    animation: blink 1s infinite;
+    margin-left: 2px;
+    color: hsl(var(--nive-teal));
+}
+
+@keyframes blink {
+    0%, 50% {
+        opacity: 1;
+    }
+    51%, 100% {
+        opacity: 0;
+    }
+}
+
+/* Empty state */
+.empty-state {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+    height: 100%;
+    text-align: center;
+    padding: 2rem;
 }
 
-.App-link {
-    color: #61dafb;
+/* Gradient backgrounds */
+.gradient-subtle {
+    background: radial-gradient(900px circle at 20% 0%, hsla(var(--nive-teal) / 0.18), transparent 55%),
+                radial-gradient(700px circle at 90% 10%, hsla(var(--info) / 0.12), transparent 50%);
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+/* Input area */
+.composer {
+    border-top: 1px solid hsl(var(--border));
+    padding: 1rem;
+    background: hsl(var(--background));
+}
+
+.composer-input {
+    resize: none;
+    min-height: 60px;
+    max-height: 200px;
+}
+
+/* Thinking collapsible */
+.thinking-block {
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: hsl(var(--secondary) / 0.4);
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    font-size: 0.8rem;
+    color: hsl(var(--muted-foreground));
 }
