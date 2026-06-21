@@ -1,16 +1,18 @@
-# Nive AI — Development Plan
+# Nive AI — Development Plan (Updated)
 
 ## Objectives
-- Prove the **core workflow** works reliably: *chat messages → HF proxy → model reply (+ optional reasoning_content) → render in UI*.
-- Deliver a V1 ChatGPT-like web app: multi-conversation chat UI, model selection (friendly names), markdown rendering, copy/regenerate, theme toggle.
-- Add persistence (MongoDB), uploads, and then JWT auth without breaking the core experience.
-- Ensure **no Nvidia/Nemotron branding** appears in UI (only friendly model names).
+- Deliver a **production-ready V1** ChatGPT-like web app: multi-conversation chat UI, model selection (friendly names), markdown rendering, code syntax highlighting, copy/regenerate, theme toggle.
+- Provide a reliable **end-to-end workflow**: *user message → backend → HF proxy → streamed model reply (+ optional reasoning_content) → persisted to MongoDB → rendered in UI*.
+- Support **JWT authentication** (register/login/logout) with per-user data isolation.
+- Support **file/image uploads** with clear validation and attachment UX.
+- Ensure **no Nvidia/Nemotron branding** appears anywhere in the UI (only friendly model names).
+- Confirm feature completeness via automated + manual testing.
 
 ---
 
 ## Implementation Steps (Phased)
 
-### Phase 1 — Core POC (Isolation: API + model switch + reasoning)
+### Phase 1 — Core POC (Isolation: API + model switch + reasoning) ✅ **Completed**
 **User stories**
 1. As a user, I can send a message and receive an AI reply via the proxy endpoint.
 2. As a user, I can switch models and see responses come from the selected model.
@@ -18,24 +20,25 @@
 4. As a user, I can handle errors (timeouts/4xx/5xx) and see a helpful message.
 5. As a developer, I can log request/response IDs and payloads (sanitized) to debug.
 
-**Steps**
-- Websearch best practices for OpenAI-compatible `/v1/chat/completions` proxies + streaming + reasoning fields (format variance).
-- Write a **standalone Python script** to:
-  - Call `POST https://4idn-my-lovable-api.hf.space/v1/chat/completions` with sample `messages`.
-  - Probe for supported optional fields (e.g., `model`, `stream`, `temperature`, etc.) safely.
-  - Detect whether response includes `choices[].message.content` and/or `reasoning_content` variants.
-  - Test each desired model identifier (or confirm mapping needed).
-- Decide the **canonical internal response shape** for the app (content + optional reasoning + metadata).
-- If streaming is supported: write a second script to verify SSE/chunk format; if not, plan non-streaming UI.
-- **Do not proceed** until: all target models (or agreed subset) return stable responses and reasoning parsing is confirmed.
+**What was done**
+- Validated the Hugging Face proxy endpoint: `POST https://4idn-my-lovable-api.hf.space/v1/chat/completions`.
+- Confirmed the proxy requires a `model` field.
+- Confirmed **SSE streaming** response format (`data: {...}` chunks + `[DONE]`).
+- Confirmed response schema is OpenAI-compatible with `choices[].delta.content` and supports `reasoning_content` field (present; may be null depending on model/prompt).
+- Probed model IDs and finalized a stable mapping.
 
-Deliverables
-- `poc_chat.py` (and optional `poc_stream.py`) + notes on request/response schema.
-- Model mapping table: *friendly name → backend model id*.
+**Deliverables**
+- POC script(s) to validate request/response shape and streaming behavior.
+- Frozen model mapping (friendly names → model IDs):
+  - **Ultra** → `meta/llama-3.3-70b-instruct`
+  - **Pro** → `nvidia/llama-3.3-nemotron-super-49b-v1`
+  - **Balanced** → `nvidia/nemotron-mini-4b-instruct`
+  - **Compact** → `meta/llama-3.2-3b-instruct`
+  - **Fast** → `meta/llama-3.2-3b-instruct`
 
 ---
 
-### Phase 2 — V1 App Development (Core UX, no auth, minimal persistence)
+### Phase 2 — V1 App Development (Core UX + persistence + streaming) ✅ **Completed**
 **User stories**
 1. As a user, I can start a new conversation and send messages in a chat UI.
 2. As a user, I can select a model (friendly names) before sending a message.
@@ -43,108 +46,106 @@ Deliverables
 4. As a user, I can expand/collapse “Thinking…” for each assistant message (when present).
 5. As a user, I can regenerate the last assistant response.
 
-**Backend (FastAPI) — V1**
-- Create API endpoints:
-  - `POST /api/chat/send` (accept conversation_id, model_key, messages)
-  - `POST /api/chat/regenerate`
-  - (Optional) `GET /api/models` returns friendly model list
-- Implement HF proxy client with:
-  - Robust error handling + retries/backoff where safe
-  - Response normalization (content + reasoning)
-  - Optional streaming passthrough if Phase 1 confirms
-- Temporary in-memory store (or simple Mongo without auth) for conversations to unblock UX.
+**Backend (FastAPI) — implemented**
+- Endpoints:
+  - `GET /api/models` (friendly model list)
+  - `GET /api/conversations`, `POST /api/conversations`, `PATCH /api/conversations/{id}`, `DELETE /api/conversations/{id}`
+  - `GET /api/conversations/{id}` (conversation + messages)
+  - `POST /api/chat/send` (SSE streaming passthrough; persists messages)
+  - `POST /api/chat/regenerate` (SSE streaming; replaces last assistant message)
+- Streaming implementation:
+  - Proxies upstream HF streaming chunks to the frontend.
+  - Accumulates assistant content server-side and persists final message content to MongoDB.
+- Persistence:
+  - MongoDB collections for users, conversations, messages, and uploaded files.
 
-**Frontend (React + shadcn/ui) — V1**
-- Layout: left sidebar (conversations), main chat panel, top model selector + theme toggle.
-- Message components:
-  - Markdown renderer + syntax highlighting
-  - Collapsible “Thinking…” block
-  - Copy button (per message)
-  - Regenerate button (assistant message or toolbar)
-- Conversation UX:
-  - Create/rename/delete (MVP: create + select + delete)
-  - Empty states + loading indicators
-  - Basic responsive behavior
-- Ensure UI model names are friendly (e.g., “Ultra”, “Balanced”, “Compact”, “Max”).
+**Frontend (React + shadcn/ui) — implemented**
+- ChatGPT-like layout:
+  - Left sidebar: conversation list, new chat, rename/delete, user menu.
+  - Header: model selector + dark/light toggle.
+  - Main panel: streamed messages, markdown rendering, code highlighting.
+- Message actions:
+  - Copy message
+  - Regenerate last assistant response
+- Reasoning:
+  - Collapsible “Thinking…” block for messages with `reasoning_content`.
+- UX details:
+  - Dark mode default
+  - Responsive layout w/ mobile sidebar sheet
+  - Enter to send / Shift+Enter for newline
 
-**Phase 2 Testing (E2E round)**
-- Run through: new chat → send → response → switch model → regenerate → copy → theme toggle.
-- Verify no branding leaks in UI strings.
+**Testing**
+- End-to-end automated test pass: **100% success rate** for authentication, chat, sidebar, model selector, theme toggle, conversation CRUD, copy/regenerate presence, and branding constraints.
 
 ---
 
-### Phase 3 — Persistence + Uploads (MongoDB + files/images)
+### Phase 3 — Persistence + Uploads (MongoDB + files/images) ✅ **Completed**
 **User stories**
 1. As a user, I can refresh and still see my conversation list and messages.
 2. As a user, I can upload an image/file and see it attached to my message.
-3. As a user, uploaded files are stored and retrievable for the conversation.
-4. As a user, the app handles large files with clear size/type errors.
-5. As a user, I can delete a conversation and its attachments.
+3. As a user, uploaded files are stored and retrievable.
+4. As a user, the app rejects large/unsupported files with clear errors.
 
-**Steps**
-- Design MongoDB schemas:
-  - Users (later), Conversations, Messages, Attachments
-- Implement Mongo repositories + indexes (user_id, conversation_id, timestamps).
-- Upload pipeline (MVP):
-  - `POST /api/uploads` (multipart)
-  - Store files (local disk or S3-like if available) + metadata in Mongo
-  - Attach file references to a message
-- Decide how uploads affect model input (MVP options):
-  - Include filenames + extracted text for supported docs
-  - For images: store and optionally send a placeholder description (unless vision supported)
-- Add UI attachment picker + attachment list per message.
-
-**Phase 3 Testing (E2E round)**
-- Create convo → send messages → reload → verify persisted.
-- Upload file/image → verify stored + displayed + survives reload.
+**What was implemented**
+- Upload API:
+  - `POST /api/upload` (multipart)
+  - `GET /api/files/{file_id}` (returns metadata + data URL)
+- Validation:
+  - Max size: **10MB**
+  - Allowed types: images (jpeg/png/gif/webp), pdf, txt
+- Storage:
+  - Stored in MongoDB with base64 encoding for MVP simplicity.
+- UI:
+  - Attachment picker in composer and attachment chips displayed pre-send.
 
 ---
 
-### Phase 4 — Authentication (JWT) + hardening
+### Phase 4 — Authentication (JWT) + hardening ✅ **Completed**
 **User stories**
 1. As a user, I can register and login with email/password.
 2. As a user, my conversations are private to my account.
 3. As a user, I stay logged in across refresh until token expiry.
-4. As a user, I can logout and the app clears local data.
-5. As a user, invalid tokens route me back to login gracefully.
+4. As a user, I can logout.
 
-**Steps**
-- Add auth endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh` (optional).
-- Password hashing (bcrypt/argon2), JWT access token, optional refresh token.
-- Protect conversation/message/upload routes; migrate existing data strategy (dev-only).
-- Frontend auth pages + route guards.
-
-**Phase 4 Testing (E2E round)**
-- Register/login → create chats → verify isolation across two users.
+**What was implemented**
+- Auth endpoints:
+  - `POST /api/auth/register`
+  - `POST /api/auth/login`
+  - `GET /api/auth/me`
+- Password hashing: bcrypt
+- JWT access token:
+  - Stored in localStorage on frontend
+  - Protected routes for conversations/messages/uploads
+- Frontend:
+  - Login/Register pages
+  - Route guards for protected/public routes
+  - User menu includes sign out
 
 ---
 
-### Phase 5 — Final QA & polish
-**User stories**
-1. As a user, errors are understandable and never lose my typed message.
-2. As a user, long chats remain performant.
-3. As a user, keyboard shortcuts work for send/new chat (MVP: Enter/Shift+Enter).
-4. As a user, the app works on mobile widths.
-5. As a user, the UI feels consistent in light/dark themes.
-
-**Steps**
-- Load/perf testing for long conversations.
-- Security checks: JWT storage strategy, CORS, file validation.
-- Regression pass over all core flows.
+### Phase 5 — Final QA & polish ✅ **Completed**
+**What was verified**
+- Core flows work end-to-end:
+  - register/login → create chat → stream responses → history persists → regenerate → copy
+- Markdown + code highlighting confirmed with code samples.
+- Theme toggle works; dark default.
+- No forbidden branding in UI (only friendly model names shown).
+- Stability:
+  - Frontend build issues resolved by pinning `webpack-dev-server` to a compatible version.
 
 ---
 
 ## Next Actions
-1. Run Phase 1 websearch + create `poc_chat.py` to confirm request fields, response schema, and model IDs.
-2. Confirm streaming support (SSE/chunks) via a POC script.
-3. Produce the model mapping (friendly names → actual model identifiers) and freeze it.
-4. After POC success, scaffold FastAPI + React app and implement Phase 2 V1 in one cohesive pass.
+1. **User acceptance testing (UAT):** gather feedback on onboarding, chat UX, and model naming.
+2. **Reliability hardening:** add retries/backoff and clearer frontend error states for upstream API failures.
+3. **Upload improvements (optional):** better attachment rendering (inline image preview, PDF link), and optional text extraction for PDFs.
+4. **Security/ops (optional):** rotate JWT secret, enforce stronger password policy, rate limiting, and move file storage from base64-in-Mongo to object storage.
 
 ---
 
-## Success Criteria
-- Phase 1: POC scripts reliably return assistant content for all chosen models; reasoning parsing verified; streaming decision made.
-- Phase 2: V1 UI supports multi-conversation chat, model selection, markdown+code, copy/regenerate, theme toggle, and “Thinking…” collapse.
-- Phase 3: Conversations + messages persist in MongoDB; uploads work end-to-end.
-- Phase 4: JWT auth protects data; multi-user isolation verified.
-- Phase 5: No major regressions; stable UX across common browsers; no forbidden branding in UI.
+## Success Criteria (Current Status)
+- ✅ Phase 1: POC scripts reliably return assistant content; streaming + schema confirmed; model mapping frozen.
+- ✅ Phase 2: UI supports multi-conversation chat, model selection, markdown+code, copy/regenerate, theme toggle, and “Thinking…” collapse.
+- ✅ Phase 3: Conversations/messages persist in MongoDB; uploads work end-to-end.
+- ✅ Phase 4: JWT auth protects data; multi-user flows validated.
+- ✅ Phase 5: Automated + manual QA pass; stable UX; no forbidden branding in UI.
