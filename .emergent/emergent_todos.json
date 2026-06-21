@@ -1,0 +1,54 @@
+[
+  {
+    "content": "Phase 1: POC - Test HuggingFace API endpoint with all models",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 1: POC - Verify response format (content + reasoning_content)",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 1: POC - Test streaming support",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 1: POC - Create model mapping (friendly names → model IDs)",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 2: Get design guidelines from design agent",
+    "status": "in_progress"
+  },
+  {
+    "content": "Phase 2: Backend - FastAPI endpoints for chat, models, conversations",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: Frontend - ChatGPT-like UI with sidebar, chat panel, model selector",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: Frontend - Markdown rendering, code highlighting, copy/regenerate",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: End-to-end testing with testing agent",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 3: MongoDB persistence for conversations and messages",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 3: File/image upload functionality",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 4: JWT authentication implementation",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 5: Final QA and polish",
+    "status": "pending"
+  }
+]
