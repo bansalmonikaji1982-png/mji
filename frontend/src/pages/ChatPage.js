@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import { toast } from 'sonner';
 import Sidebar from '../components/chat/Sidebar';
@@ -10,7 +10,8 @@ import ChatHeader from '../components/chat/ChatHeader';
 import MessageList from '../components/chat/MessageList';
 import Composer from '../components/chat/Composer';
 import EmptyState from '../components/chat/EmptyState';
-import { Sheet, SheetContent, SheetTrigger } from '../components/ui/sheet';
+import SolutionPicker from '../components/chat/SolutionPicker';
+import { Sheet, SheetContent } from '../components/ui/sheet';
 import { Button } from '../components/ui/button';
 import { Menu } from 'lucide-react';
 
@@ -26,11 +27,15 @@ export default function ChatPage() {
   const [activeConversation, setActiveConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [models, setModels] = useState([]);
+  const [solutions, setSolutions] = useState({ chat: [], code: [], marketing: [] });
   const [selectedModel, setSelectedModel] = useState('balanced');
+  const [selectedSolution, setSelectedSolution] = useState('chat');
   const [isStreaming, setIsStreaming] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loadingConversations, setLoadingConversations] = useState(true);
   const [userCredits, setUserCredits] = useState(50);
+  const [userPlan, setUserPlan] = useState('free');
+  const [showSolutionPicker, setShowSolutionPicker] = useState(false);
   
   const abortControllerRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -43,7 +48,6 @@ export default function ChatPage() {
     scrollToBottom();
   }, [messages]);
 
-  // Fetch models
   useEffect(() => {
     const fetchModels = async () => {
       try {
@@ -56,7 +60,18 @@ export default function ChatPage() {
     fetchModels();
   }, []);
   
-  // Fetch user subscription/credits
+  useEffect(() => {
+    const fetchSolutions = async () => {
+      try {
+        const response = await axios.get(`${API}/solutions`);
+        setSolutions(response.data);
+      } catch (error) {
+        console.error('Failed to fetch solutions:', error);
+      }
+    };
+    fetchSolutions();
+  }, []);
+  
   useEffect(() => {
     const fetchSubscription = async () => {
       if (!token) return;
@@ -65,6 +80,7 @@ export default function ChatPage() {
           headers: { Authorization: `Bearer ${token}` }
         });
         setUserCredits(response.data.credits);
+        setUserPlan(response.data.plan);
       } catch (error) {
         console.error('Failed to fetch subscription:', error);
       }
@@ -72,7 +88,6 @@ export default function ChatPage() {
     fetchSubscription();
   }, [token]);
 
-  // Fetch conversations
   const fetchConversations = useCallback(async () => {
     try {
       const response = await axios.get(`${API}/conversations`, {
@@ -92,7 +107,6 @@ export default function ChatPage() {
     }
   }, [token, fetchConversations]);
 
-  // Fetch conversation messages
   const loadConversation = async (conversationId) => {
     try {
       const response = await axios.get(`${API}/conversations/${conversationId}`, {
@@ -103,20 +117,23 @@ export default function ChatPage() {
       if (response.data.conversation.model_key) {
         setSelectedModel(response.data.conversation.model_key);
       }
+      if (response.data.conversation.solution_type) {
+        setSelectedSolution(response.data.conversation.solution_type);
+      }
     } catch (error) {
       console.error('Failed to load conversation:', error);
       toast.error('Failed to load conversation');
     }
   };
 
-  // Create new conversation
-  const createNewChat = async () => {
+  const createNewChat = async (solutionType = 'chat') => {
     setActiveConversation(null);
     setMessages([]);
+    setSelectedSolution(solutionType);
     setSidebarOpen(false);
+    setShowSolutionPicker(false);
   };
 
-  // Delete conversation
   const deleteConversation = async (conversationId) => {
     try {
       await axios.delete(`${API}/conversations/${conversationId}`, {
@@ -129,12 +146,10 @@ export default function ChatPage() {
       }
       toast.success('Conversation deleted');
     } catch (error) {
-      console.error('Failed to delete conversation:', error);
       toast.error('Failed to delete conversation');
     }
   };
 
-  // Rename conversation
   const renameConversation = async (conversationId, newTitle) => {
     try {
       await axios.patch(`${API}/conversations/${conversationId}`, 
@@ -147,20 +162,22 @@ export default function ChatPage() {
       if (activeConversation?.id === conversationId) {
         setActiveConversation(prev => ({ ...prev, title: newTitle }));
       }
-      toast.success('Conversation renamed');
     } catch (error) {
-      console.error('Failed to rename conversation:', error);
       toast.error('Failed to rename conversation');
     }
   };
 
-  // Send message
   const sendMessage = async (content, attachments = []) => {
     if (!content.trim() || isStreaming) return;
 
+    if (userCredits <= 0 && userCredits !== -1) {
+      toast.error('No credits remaining. Please upgrade your plan.');
+      navigate('/pricing');
+      return;
+    }
+
     setIsStreaming(true);
     
-    // Optimistically add user message
     const tempUserMsg = {
       id: 'temp-user-' + Date.now(),
       role: 'user',
@@ -170,12 +187,12 @@ export default function ChatPage() {
     };
     setMessages(prev => [...prev, tempUserMsg]);
 
-    // Add placeholder for assistant message
     const tempAssistantMsg = {
       id: 'temp-assistant-' + Date.now(),
       role: 'assistant',
       content: '',
       model_key: selectedModel,
+      solution_type: selectedSolution,
       isStreaming: true,
       created_at: new Date().toISOString()
     };
@@ -193,11 +210,19 @@ export default function ChatPage() {
         body: JSON.stringify({
           conversation_id: activeConversation?.id || null,
           model_key: selectedModel,
+          solution_type: selectedSolution,
           message: content,
           attachments: attachments.map(a => a.id)
         }),
         signal: abortControllerRef.current.signal
       });
+
+      if (response.status === 402) {
+        toast.error('Insufficient credits. Please upgrade your plan.');
+        setMessages(prev => prev.filter(m => m.id !== tempUserMsg.id && m.id !== tempAssistantMsg.id));
+        navigate('/pricing');
+        return;
+      }
 
       if (!response.ok) {
         throw new Error('Failed to send message');
@@ -225,66 +250,54 @@ export default function ChatPage() {
             try {
               const data = JSON.parse(dataStr);
               
-              // Handle metadata
               if (data.type === 'meta') {
                 conversationId = data.conversation_id || conversationId;
                 assistantMsgId = data.message_id;
                 userMsgId = data.user_message_id;
                 
-                // Update conversation list if new
                 if (!activeConversation && conversationId) {
                   fetchConversations();
-                  setActiveConversation({ id: conversationId, title: content.slice(0, 50) });
+                  setActiveConversation({ id: conversationId, title: content.slice(0, 50), solution_type: selectedSolution });
                 }
                 continue;
               }
 
-              // Handle error
               if (data.error) {
                 toast.error(data.error);
                 continue;
               }
 
-              // Handle content chunk
               if (data.choices && data.choices[0]?.delta?.content) {
-                const content = data.choices[0].delta.content;
-                fullContent += content;
-                
+                fullContent += data.choices[0].delta.content;
                 setMessages(prev => prev.map(msg => 
                   msg.id === tempAssistantMsg.id || msg.id === assistantMsgId
                     ? { ...msg, content: fullContent, id: assistantMsgId || msg.id }
                     : msg
                 ));
               }
-            } catch (e) {
-              // Ignore parse errors
-            }
+            } catch (e) {}
           }
         }
       }
 
-      // Finalize messages
       setMessages(prev => prev.map(msg => {
-        if (msg.id === tempUserMsg.id && userMsgId) {
-          return { ...msg, id: userMsgId };
-        }
+        if (msg.id === tempUserMsg.id && userMsgId) return { ...msg, id: userMsgId };
         if ((msg.id === tempAssistantMsg.id || msg.id === assistantMsgId) && assistantMsgId) {
           return { ...msg, id: assistantMsgId, isStreaming: false, content: fullContent };
         }
         return msg;
       }));
 
-      // Refresh conversations to update titles
+      // Update credits
+      if (userCredits > 0) {
+        setUserCredits(prev => prev - 1);
+      }
       fetchConversations();
 
     } catch (error) {
       if (error.name !== 'AbortError') {
-        console.error('Send message error:', error);
         toast.error('Failed to send message');
-        // Remove temp messages on error
-        setMessages(prev => prev.filter(m => 
-          m.id !== tempUserMsg.id && m.id !== tempAssistantMsg.id
-        ));
+        setMessages(prev => prev.filter(m => m.id !== tempUserMsg.id && m.id !== tempAssistantMsg.id));
       }
     } finally {
       setIsStreaming(false);
@@ -292,20 +305,16 @@ export default function ChatPage() {
     }
   };
 
-  // Regenerate response
   const regenerateResponse = async () => {
     if (!activeConversation || isStreaming) return;
-
     setIsStreaming(true);
 
-    // Find and remove last assistant message
     const lastAssistantIdx = [...messages].reverse().findIndex(m => m.role === 'assistant');
     if (lastAssistantIdx === -1) return;
     
     const actualIdx = messages.length - 1 - lastAssistantIdx;
     const messagesWithoutLast = messages.slice(0, actualIdx);
     
-    // Add new placeholder
     const tempAssistantMsg = {
       id: 'temp-assistant-' + Date.now(),
       role: 'assistant',
@@ -332,9 +341,7 @@ export default function ChatPage() {
         signal: abortControllerRef.current.signal
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to regenerate');
-      }
+      if (!response.ok) throw new Error('Failed to regenerate');
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -355,29 +362,19 @@ export default function ChatPage() {
 
             try {
               const data = JSON.parse(dataStr);
-              
               if (data.type === 'meta') {
                 assistantMsgId = data.message_id;
                 continue;
               }
-
-              if (data.error) {
-                toast.error(data.error);
-                continue;
-              }
-
               if (data.choices && data.choices[0]?.delta?.content) {
                 fullContent += data.choices[0].delta.content;
-                
                 setMessages(prev => prev.map(msg => 
                   msg.id === tempAssistantMsg.id || msg.id === assistantMsgId
                     ? { ...msg, content: fullContent, id: assistantMsgId || msg.id }
                     : msg
                 ));
               }
-            } catch (e) {
-              // Ignore parse errors
-            }
+            } catch (e) {}
           }
         }
       }
@@ -390,7 +387,6 @@ export default function ChatPage() {
 
     } catch (error) {
       if (error.name !== 'AbortError') {
-        console.error('Regenerate error:', error);
         toast.error('Failed to regenerate response');
       }
     } finally {
@@ -399,7 +395,6 @@ export default function ChatPage() {
     }
   };
 
-  // Stop streaming
   const stopStreaming = () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -414,36 +409,34 @@ export default function ChatPage() {
         loadConversation(conv.id);
         setSidebarOpen(false);
       }}
-      onNewChat={createNewChat}
+      onNewChat={() => setShowSolutionPicker(true)}
       onDeleteConversation={deleteConversation}
       onRenameConversation={renameConversation}
       user={user}
       userCredits={userCredits}
+      userPlan={userPlan}
       onLogout={logout}
       onNavigateToPricing={() => navigate('/pricing')}
       loading={loadingConversations}
+      solutions={solutions}
     />
   );
 
   return (
     <div className="flex h-screen bg-background relative">
-      {/* Background */}
       <div className="bg-pattern" />
       <div className="gradient-subtle absolute inset-0 pointer-events-none" />
       
-      {/* Desktop Sidebar */}
       <div className="hidden md:block w-80 flex-shrink-0 relative z-10">
         {sidebarContent}
       </div>
 
-      {/* Mobile Sidebar */}
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
         <SheetContent side="left" className="p-0 w-80">
           {sidebarContent}
         </SheetContent>
       </Sheet>
 
-      {/* Main Chat Area */}
       <motion.div 
         className="flex-1 flex flex-col min-w-0 relative z-10"
         initial={{ opacity: 0 }}
@@ -454,20 +447,18 @@ export default function ChatPage() {
           models={models}
           selectedModel={selectedModel}
           onModelChange={setSelectedModel}
+          solutions={solutions}
+          selectedSolution={selectedSolution}
+          onSolutionChange={setSelectedSolution}
           theme={theme}
           onThemeToggle={toggleTheme}
           user={user}
           userCredits={userCredits}
+          userPlan={userPlan}
           onLogout={logout}
           onNavigateToPricing={() => navigate('/pricing')}
           mobileMenuButton={
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              onClick={() => setSidebarOpen(true)}
-              data-testid="mobile-menu-button"
-            >
+            <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSidebarOpen(true)}>
               <Menu className="h-5 w-5" />
             </Button>
           }
@@ -475,7 +466,16 @@ export default function ChatPage() {
 
         <div className="flex-1 overflow-y-auto">
           {messages.length === 0 ? (
-            <EmptyState selectedModel={selectedModel} models={models} />
+            <EmptyState 
+              selectedModel={selectedModel} 
+              models={models}
+              selectedSolution={selectedSolution}
+              solutions={solutions}
+              onSolutionChange={(sol) => {
+                setSelectedSolution(sol);
+                setShowSolutionPicker(false);
+              }}
+            />
           ) : (
             <MessageList
               messages={messages}
@@ -496,8 +496,20 @@ export default function ChatPage() {
           onStopStreaming={stopStreaming}
           isStreaming={isStreaming}
           token={token}
+          selectedSolution={selectedSolution}
         />
       </motion.div>
+
+      {/* Solution Picker Modal */}
+      <AnimatePresence>
+        {showSolutionPicker && (
+          <SolutionPicker
+            solutions={solutions}
+            onSelect={(sol) => createNewChat(sol)}
+            onClose={() => setShowSolutionPicker(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,30 +1,22 @@
 [
   {
-    "content": "Phase 6: Add background image to app",
+    "content": "Add NVIDIA/AWS/Google branding footer component across all pages (Login, Register, Pricing, Sidebar, EmptyState)",
     "status": "completed"
   },
   {
-    "content": "Phase 6: Install Razorpay dependencies",
+    "content": "Implement solution-specific system prompts in backend (server.py) for each solution type",
     "status": "completed"
   },
   {
-    "content": "Phase 6: Backend - Razorpay payment endpoints (subscription + credits)",
+    "content": "Check frontend for compilation errors and test the UI",
     "status": "completed"
   },
   {
-    "content": "Phase 6: Frontend - Pricing page with INR plans",
-    "status": "completed"
+    "content": "Test solution-specific AI behavior (e.g., Code Generator vs Marketing) end-to-end",
+    "status": "in_progress"
   },
   {
-    "content": "Phase 6: Design improvements - animations, transitions, color scheme",
-    "status": "completed"
-  },
-  {
-    "content": "Phase 6: Improved empty state and onboarding",
-    "status": "completed"
-  },
-  {
-    "content": "Phase 6: End-to-end testing",
-    "status": "completed"
+    "content": "Run comprehensive testing agent to validate new features and check for regressions",
+    "status": "pending"
   }
 ]

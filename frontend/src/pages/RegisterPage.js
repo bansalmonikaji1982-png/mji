@@ -8,6 +8,7 @@ import { Label } from '../components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { toast } from 'sonner';
 import { Loader2, Sparkles, ArrowRight, Check } from 'lucide-react';
+import PoweredBy from '../components/PoweredBy';
 
 export default function RegisterPage() {
   const [email, setEmail] = useState('');
@@ -166,6 +167,9 @@ export default function RegisterPage() {
             </div>
           </CardContent>
         </Card>
+        
+        {/* Powered By Badge */}
+        <PoweredBy className="mt-8" />
       </motion.div>
     </div>
   );

@@ -5,50 +5,129 @@ import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
-import { Moon, Sun, LogOut, User, CreditCard, Zap, Crown } from 'lucide-react';
+import { Moon, Sun, LogOut, User, CreditCard, Zap, Crown, Code, Megaphone, MessageSquare } from 'lucide-react';
+
+const solutionIcons = {
+  chat: MessageSquare,
+  code_generate: Code,
+  code_debug: Code,
+  code_optimize: Code,
+  code_explain: Code,
+  code_convert: Code,
+  marketing_content: Megaphone,
+  marketing_seo: Megaphone,
+  marketing_social: Megaphone,
+  marketing_email: Megaphone,
+  marketing_ads: Megaphone,
+  marketing_brand: Megaphone
+};
+
+const solutionColors = {
+  chat: 'text-blue-500',
+  code_generate: 'text-green-500',
+  code_debug: 'text-green-500',
+  code_optimize: 'text-green-500',
+  code_explain: 'text-green-500',
+  code_convert: 'text-green-500',
+  marketing_content: 'text-purple-500',
+  marketing_seo: 'text-purple-500',
+  marketing_social: 'text-purple-500',
+  marketing_email: 'text-purple-500',
+  marketing_ads: 'text-purple-500',
+  marketing_brand: 'text-purple-500'
+};
 
 export default function ChatHeader({
   models,
   selectedModel,
   onModelChange,
+  solutions,
+  selectedSolution,
+  onSolutionChange,
   theme,
   onThemeToggle,
   user,
   userCredits = 50,
+  userPlan = 'free',
   onLogout,
   onNavigateToPricing,
   mobileMenuButton
 }) {
+  const allSolutions = [...(solutions?.chat || []), ...(solutions?.code || []), ...(solutions?.marketing || [])];
+  const currentSolution = allSolutions.find(s => s.key === selectedSolution);
+  const SolutionIcon = solutionIcons[selectedSolution] || MessageSquare;
+
   return (
     <motion.header 
       className="h-16 border-b border-border/50 flex items-center justify-between px-4 bg-background/80 backdrop-blur-xl"
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         {mobileMenuButton}
         
+        {/* Solution Selector */}
+        <Select value={selectedSolution} onValueChange={onSolutionChange}>
+          <SelectTrigger className="w-[160px] glass border-border/50">
+            <div className="flex items-center gap-2">
+              <SolutionIcon className={`h-4 w-4 ${solutionColors[selectedSolution] || ''}`} />
+              <SelectValue placeholder="Solution" />
+            </div>
+          </SelectTrigger>
+          <SelectContent className="glass-strong max-h-[400px]">
+            {solutions?.chat?.length > 0 && (
+              <>
+                <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">General</div>
+                {solutions.chat.map(sol => (
+                  <SelectItem key={sol.key} value={sol.key}>
+                    <div className="flex items-center gap-2">
+                      <MessageSquare className="h-4 w-4 text-blue-500" />
+                      <span>{sol.name}</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </>
+            )}
+            {solutions?.code?.length > 0 && (
+              <>
+                <div className="px-2 py-1 text-xs font-semibold text-muted-foreground mt-2">Code Solutions</div>
+                {solutions.code.map(sol => (
+                  <SelectItem key={sol.key} value={sol.key}>
+                    <div className="flex items-center gap-2">
+                      <Code className="h-4 w-4 text-green-500" />
+                      <span>{sol.name}</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </>
+            )}
+            {solutions?.marketing?.length > 0 && (
+              <>
+                <div className="px-2 py-1 text-xs font-semibold text-muted-foreground mt-2">Marketing</div>
+                {solutions.marketing.map(sol => (
+                  <SelectItem key={sol.key} value={sol.key}>
+                    <div className="flex items-center gap-2">
+                      <Megaphone className="h-4 w-4 text-purple-500" />
+                      <span>{sol.name}</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </>
+            )}
+          </SelectContent>
+        </Select>
+        
+        {/* Model Selector */}
         <Select value={selectedModel} onValueChange={onModelChange}>
-          <SelectTrigger 
-            className="w-[180px] md:w-[220px] glass border-border/50" 
-            data-testid="model-select"
-          >
-            <SelectValue placeholder="Select model" />
+          <SelectTrigger className="w-[140px] glass border-border/50" data-testid="model-select">
+            <SelectValue placeholder="Model" />
           </SelectTrigger>
           <SelectContent className="glass-strong">
             {models.map((model) => (
-              <SelectItem 
-                key={model.key} 
-                value={model.key}
-                data-testid={`model-option-${model.key}`}
-                className="model-option"
-              >
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{model.name}</span>
-                    {model.key === 'ultra' && <Crown className="h-3 w-3 text-yellow-500" />}
-                  </div>
-                  <span className="text-xs text-muted-foreground">{model.description}</span>
+              <SelectItem key={model.key} value={model.key} data-testid={`model-option-${model.key}`}>
+                <div className="flex items-center gap-2">
+                  <span className="font-medium">{model.name}</span>
+                  {model.key === 'ultra' && <Crown className="h-3 w-3 text-yellow-500" />}
                 </div>
               </SelectItem>
             ))}
@@ -57,13 +136,18 @@ export default function ChatHeader({
       </div>
 
       <div className="flex items-center gap-3">
-        {/* Credits Badge */}
+        {/* Plan Badge */}
+        <Badge variant="outline" className="hidden sm:flex capitalize text-xs">
+          {userPlan}
+        </Badge>
+
+        {/* Credits */}
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
               <motion.button
                 onClick={onNavigateToPricing}
-                className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-colors"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-colors"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
@@ -71,33 +155,18 @@ export default function ChatHeader({
                 <span className="text-sm font-medium">{userCredits === -1 ? '∞' : userCredits}</span>
               </motion.button>
             </TooltipTrigger>
-            <TooltipContent>
-              <p>Your credits • Click to upgrade</p>
-            </TooltipContent>
+            <TooltipContent>Credits • Click to upgrade</TooltipContent>
           </Tooltip>
         </TooltipProvider>
 
-        {/* Theme Toggle */}
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="flex items-center gap-2 p-1 rounded-full bg-secondary/50">
-                <Sun className="h-4 w-4 text-muted-foreground" />
-                <Switch
-                  checked={theme === 'dark'}
-                  onCheckedChange={onThemeToggle}
-                  data-testid="theme-toggle-switch"
-                />
-                <Moon className="h-4 w-4 text-muted-foreground" />
-              </div>
-            </TooltipTrigger>
-            <TooltipContent>
-              {theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        {/* Theme */}
+        <div className="hidden sm:flex items-center gap-2 p-1 rounded-full bg-secondary/50">
+          <Sun className="h-4 w-4 text-muted-foreground" />
+          <Switch checked={theme === 'dark'} onCheckedChange={onThemeToggle} data-testid="theme-toggle-switch" />
+          <Moon className="h-4 w-4 text-muted-foreground" />
+        </div>
 
-        {/* User Menu */}
+        {/* User */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="hidden md:flex">
@@ -122,7 +191,7 @@ export default function ChatHeader({
               Upgrade Plan
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onLogout} className="text-destructive focus:text-destructive">
+            <DropdownMenuItem onClick={onLogout} className="text-destructive">
               <LogOut className="h-4 w-4 mr-2" />
               Sign out
             </DropdownMenuItem>

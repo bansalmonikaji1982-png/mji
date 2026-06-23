@@ -42,64 +42,83 @@ razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
 # HuggingFace API Configuration
 HF_API_URL = "https://4idn-my-lovable-api.hf.space/v1/chat/completions"
 
-# Pricing Plans (in INR - paise for Razorpay)
-PRICING_PLANS = {
-    "free": {
-        "name": "Free",
-        "price": 0,
-        "price_display": "₹0",
-        "credits": 50,
-        "features": ["50 messages/month", "Basic models", "Standard support"]
+# AI Solution Types
+SOLUTION_TYPES = {
+    "chat": {
+        "name": "AI Chat",
+        "icon": "message-square",
+        "description": "General AI conversation",
+        "system_prompt": "You are Nive AI, a helpful, harmless, and honest AI assistant. Provide clear, accurate, and helpful responses."
     },
-    "starter": {
-        "name": "Starter",
-        "price": 29900,  # ₹299 in paise
-        "price_display": "₹299",
-        "credits": 500,
-        "features": ["500 messages/month", "All models", "Priority support", "Chat history"]
+    "code_generate": {
+        "name": "Code Generator",
+        "icon": "code",
+        "description": "Generate code in any language",
+        "system_prompt": "You are an expert programmer. Generate clean, efficient, well-documented code. Always include comments and explain your approach. Support all programming languages."
     },
-    "pro": {
-        "name": "Pro",
-        "price": 79900,  # ₹799 in paise
-        "price_display": "₹799",
-        "credits": 2000,
-        "features": ["2000 messages/month", "All models", "Priority support", "Unlimited history", "File uploads"]
+    "code_debug": {
+        "name": "Code Debugger",
+        "icon": "bug",
+        "description": "Find and fix bugs in code",
+        "system_prompt": "You are an expert debugger. Analyze code for bugs, errors, and issues. Explain the problem clearly, show the fix, and provide the corrected code."
     },
-    "unlimited": {
-        "name": "Unlimited",
-        "price": 199900,  # ₹1999 in paise
-        "price_display": "₹1,999",
-        "credits": -1,  # Unlimited
-        "features": ["Unlimited messages", "All models", "24/7 Priority support", "Unlimited history", "File uploads", "API access"]
+    "code_optimize": {
+        "name": "Code Optimizer",
+        "icon": "zap",
+        "description": "Optimize code for performance",
+        "system_prompt": "You are a performance optimization expert. Analyze code and suggest optimizations for speed, memory, and efficiency. Provide optimized code with explanations."
+    },
+    "code_explain": {
+        "name": "Code Explainer",
+        "icon": "book-open",
+        "description": "Explain how code works",
+        "system_prompt": "You are a code educator. Explain code clearly, step by step. Break down complex logic, explain algorithms, and help users understand the code thoroughly."
+    },
+    "code_convert": {
+        "name": "Code Converter",
+        "icon": "repeat",
+        "description": "Convert code between languages",
+        "system_prompt": "You are a code translator. Convert code from one programming language to another while maintaining functionality. Explain any language-specific differences."
+    },
+    "marketing_content": {
+        "name": "Content Writer",
+        "icon": "pen-tool",
+        "description": "Create marketing content",
+        "system_prompt": "You are an expert marketing copywriter. Create compelling, engaging content that converts. Write in a persuasive, professional tone optimized for the target audience."
+    },
+    "marketing_seo": {
+        "name": "SEO Optimizer",
+        "icon": "search",
+        "description": "Optimize content for SEO",
+        "system_prompt": "You are an SEO expert. Optimize content for search engines with relevant keywords, meta descriptions, headers, and SEO best practices. Maintain readability."
+    },
+    "marketing_social": {
+        "name": "Social Media",
+        "icon": "share-2",
+        "description": "Create social media content",
+        "system_prompt": "You are a social media marketing expert. Create engaging posts for various platforms (Twitter, LinkedIn, Instagram, Facebook). Include hashtags and CTAs."
+    },
+    "marketing_email": {
+        "name": "Email Marketing",
+        "icon": "mail",
+        "description": "Create email campaigns",
+        "system_prompt": "You are an email marketing expert. Write compelling subject lines, engaging email body content, and effective CTAs. Optimize for open rates and conversions."
+    },
+    "marketing_ads": {
+        "name": "Ad Copy",
+        "icon": "megaphone",
+        "description": "Create advertising copy",
+        "system_prompt": "You are an advertising copywriter. Create compelling ad copy for Google Ads, Facebook Ads, and other platforms. Focus on headlines, descriptions, and CTAs."
+    },
+    "marketing_brand": {
+        "name": "Brand Voice",
+        "icon": "mic",
+        "description": "Develop brand messaging",
+        "system_prompt": "You are a brand strategist. Help develop brand voice, tone, messaging, taglines, and positioning. Create consistent brand communication."
     }
 }
 
-# Credit Packs (in INR - paise for Razorpay)
-CREDIT_PACKS = {
-    "small": {
-        "name": "100 Credits",
-        "credits": 100,
-        "price": 9900,  # ₹99 in paise
-        "price_display": "₹99"
-    },
-    "medium": {
-        "name": "500 Credits",
-        "credits": 500,
-        "price": 39900,  # ₹399 in paise
-        "price_display": "₹399",
-        "bonus": "20% bonus"
-    },
-    "large": {
-        "name": "1000 Credits",
-        "credits": 1000,
-        "price": 69900,  # ₹699 in paise
-        "price_display": "₹699",
-        "bonus": "40% bonus"
-    }
-}
-
-# Model Mapping - Friendly names to API model IDs
-# Using confirmed working models from HuggingFace proxy
+# Model Mapping
 MODEL_MAPPING = {
     "ultra": {
         "id": "meta/llama-3.3-70b-instruct",
@@ -128,19 +147,51 @@ MODEL_MAPPING = {
     }
 }
 
+# Pricing Plans (in INR - paise for Razorpay)
+PRICING_PLANS = {
+    "free": {
+        "name": "Free",
+        "price": 0,
+        "price_display": "₹0",
+        "credits": 50,
+        "features": ["50 messages/month", "Basic AI chat", "Standard support"]
+    },
+    "starter": {
+        "name": "Starter",
+        "price": 29900,
+        "price_display": "₹299",
+        "credits": 500,
+        "features": ["500 messages/month", "All AI tools", "Code solutions", "Priority support"]
+    },
+    "pro": {
+        "name": "Pro",
+        "price": 79900,
+        "price_display": "₹799",
+        "credits": 2000,
+        "features": ["2000 messages/month", "All AI tools", "Code + Marketing", "Priority support", "API access"]
+    },
+    "unlimited": {
+        "name": "Unlimited",
+        "price": 199900,
+        "price_display": "₹1,999",
+        "credits": -1,
+        "features": ["Unlimited messages", "All AI tools", "Code + Marketing", "24/7 support", "API access", "Custom integrations"]
+    }
+}
+
+# Credit Packs
+CREDIT_PACKS = {
+    "small": {"name": "100 Credits", "credits": 100, "price": 9900, "price_display": "₹99"},
+    "medium": {"name": "500 Credits", "credits": 500, "price": 39900, "price_display": "₹399", "bonus": "20% bonus"},
+    "large": {"name": "1000 Credits", "credits": 1000, "price": 69900, "price_display": "₹699", "bonus": "40% bonus"}
+}
+
 # Create the main app
 app = FastAPI(title="Nive AI API")
-
-# Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
-
 security = HTTPBearer(auto_error=False)
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
 # ==================== MODELS ====================
@@ -165,13 +216,10 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     user: UserResponse
 
-class MessageCreate(BaseModel):
-    role: str
-    content: str
-
 class ChatRequest(BaseModel):
     conversation_id: Optional[str] = None
     model_key: str = "balanced"
+    solution_type: str = "chat"
     message: str
     attachments: Optional[List[str]] = None
 
@@ -181,32 +229,23 @@ class RegenerateRequest(BaseModel):
 
 class ConversationCreate(BaseModel):
     title: Optional[str] = "New Chat"
+    solution_type: str = "chat"
 
 class ConversationUpdate(BaseModel):
     title: str
 
-class ConversationResponse(BaseModel):
-    id: str
-    title: str
-    model_key: str
-    created_at: datetime
-    updated_at: datetime
-    message_count: int = 0
+class CreateOrderRequest(BaseModel):
+    plan_type: str
+    plan_id: str
 
-class MessageResponse(BaseModel):
-    id: str
-    conversation_id: str
-    role: str
-    content: str
-    reasoning_content: Optional[str] = None
-    model_key: Optional[str] = None
-    attachments: Optional[List[Dict[str, Any]]] = None
-    created_at: datetime
+class VerifyPaymentRequest(BaseModel):
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
 
 # ==================== HELPERS ====================
 
 def serialize_doc(doc: dict) -> dict:
-    """Serialize MongoDB document for JSON response"""
     if doc is None:
         return None
     result = dict(doc)
@@ -234,47 +273,28 @@ def create_token(user_id: str) -> str:
 def decode_token(token: str) -> Optional[dict]:
     try:
         return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-    except jwt.ExpiredSignatureError:
-        return None
-    except jwt.InvalidTokenError:
+    except:
         return None
 
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     if not credentials:
         raise HTTPException(status_code=401, detail="Not authenticated")
-    
     payload = decode_token(credentials.credentials)
     if not payload:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
-    
     user = await db.users.find_one({"id": payload['user_id']})
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
-    
     return serialize_doc(user)
-
-async def get_optional_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
-    """Get user if authenticated, None otherwise - for testing bypass"""
-    if not credentials:
-        return None
-    
-    payload = decode_token(credentials.credentials)
-    if not payload:
-        return None
-    
-    user = await db.users.find_one({"id": payload['user_id']})
-    return serialize_doc(user) if user else None
 
 # ==================== AUTH ROUTES ====================
 
 @api_router.post("/auth/register", response_model=TokenResponse)
 async def register(data: UserRegister):
-    # Check if user exists
     existing = await db.users.find_one({"email": data.email.lower()})
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
     
-    # Create user
     user_id = str(uuid.uuid4())
     user = {
         "id": user_id,
@@ -283,40 +303,31 @@ async def register(data: UserRegister):
         "name": data.name or data.email.split('@')[0],
         "created_at": datetime.now(timezone.utc)
     }
-    
     await db.users.insert_one(user)
     
-    token = create_token(user_id)
+    # Give free credits
+    await db.user_credits.update_one(
+        {"user_id": user_id},
+        {"$set": {"balance": 50, "updated_at": datetime.now(timezone.utc)}},
+        upsert=True
+    )
     
+    token = create_token(user_id)
     return TokenResponse(
         access_token=token,
-        user=UserResponse(
-            id=user_id,
-            email=user['email'],
-            name=user['name'],
-            created_at=user['created_at']
-        )
+        user=UserResponse(id=user_id, email=user['email'], name=user['name'], created_at=user['created_at'])
     )
 
 @api_router.post("/auth/login", response_model=TokenResponse)
 async def login(data: UserLogin):
     user = await db.users.find_one({"email": data.email.lower()})
-    if not user:
-        raise HTTPException(status_code=401, detail="Invalid email or password")
-    
-    if not verify_password(data.password, user['password_hash']):
+    if not user or not verify_password(data.password, user['password_hash']):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     
     token = create_token(user['id'])
-    
     return TokenResponse(
         access_token=token,
-        user=UserResponse(
-            id=user['id'],
-            email=user['email'],
-            name=user.get('name'),
-            created_at=user['created_at']
-        )
+        user=UserResponse(id=user['id'], email=user['email'], name=user.get('name'), created_at=user['created_at'])
     )
 
 @api_router.get("/auth/me", response_model=UserResponse)
@@ -328,136 +339,97 @@ async def get_me(user: dict = Depends(get_current_user)):
         created_at=datetime.fromisoformat(user['created_at']) if isinstance(user['created_at'], str) else user['created_at']
     )
 
-# ==================== MODEL ROUTES ====================
+# ==================== MODEL & SOLUTION ROUTES ====================
 
 @api_router.get("/models")
 async def get_models():
-    """Get available AI models with friendly names"""
+    return {"models": [{"key": k, "name": m["name"], "description": m["description"]} for k, m in MODEL_MAPPING.items()]}
+
+@api_router.get("/solutions")
+async def get_solutions():
+    """Get available AI solution types"""
+    code_solutions = []
+    marketing_solutions = []
+    chat_solutions = []
+    
+    for key, sol in SOLUTION_TYPES.items():
+        item = {"key": key, "name": sol["name"], "icon": sol["icon"], "description": sol["description"]}
+        if key.startswith("code_"):
+            code_solutions.append(item)
+        elif key.startswith("marketing_"):
+            marketing_solutions.append(item)
+        else:
+            chat_solutions.append(item)
+    
     return {
-        "models": [
-            {
-                "key": key,
-                "name": model["name"],
-                "description": model["description"]
-            }
-            for key, model in MODEL_MAPPING.items()
-        ]
+        "chat": chat_solutions,
+        "code": code_solutions,
+        "marketing": marketing_solutions
     }
 
 # ==================== CONVERSATION ROUTES ====================
 
-@api_router.get("/conversations", response_model=List[ConversationResponse])
+@api_router.get("/conversations")
 async def get_conversations(user: dict = Depends(get_current_user)):
-    conversations = await db.conversations.find(
-        {"user_id": user['id']}
-    ).sort("updated_at", -1).to_list(100)
-    
+    conversations = await db.conversations.find({"user_id": user['id']}).sort("updated_at", -1).to_list(100)
     result = []
     for conv in conversations:
         msg_count = await db.messages.count_documents({"conversation_id": conv['id']})
-        result.append(ConversationResponse(
-            id=conv['id'],
-            title=conv['title'],
-            model_key=conv.get('model_key', 'balanced'),
-            created_at=conv['created_at'] if isinstance(conv['created_at'], datetime) else datetime.fromisoformat(conv['created_at']),
-            updated_at=conv['updated_at'] if isinstance(conv['updated_at'], datetime) else datetime.fromisoformat(conv['updated_at']),
-            message_count=msg_count
-        ))
-    
+        result.append({
+            "id": conv['id'],
+            "title": conv['title'],
+            "model_key": conv.get('model_key', 'balanced'),
+            "solution_type": conv.get('solution_type', 'chat'),
+            "created_at": conv['created_at'].isoformat() if isinstance(conv['created_at'], datetime) else conv['created_at'],
+            "updated_at": conv['updated_at'].isoformat() if isinstance(conv['updated_at'], datetime) else conv['updated_at'],
+            "message_count": msg_count
+        })
     return result
 
-@api_router.post("/conversations", response_model=ConversationResponse)
+@api_router.post("/conversations")
 async def create_conversation(data: ConversationCreate, user: dict = Depends(get_current_user)):
     conv_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc)
-    
     conversation = {
-        "id": conv_id,
-        "user_id": user['id'],
-        "title": data.title,
-        "model_key": "balanced",
-        "created_at": now,
-        "updated_at": now
+        "id": conv_id, "user_id": user['id'], "title": data.title,
+        "model_key": "balanced", "solution_type": data.solution_type,
+        "created_at": now, "updated_at": now
     }
-    
     await db.conversations.insert_one(conversation)
-    
-    return ConversationResponse(
-        id=conv_id,
-        title=data.title,
-        model_key="balanced",
-        created_at=now,
-        updated_at=now,
-        message_count=0
-    )
+    return {"id": conv_id, "title": data.title, "solution_type": data.solution_type, "created_at": now.isoformat(), "updated_at": now.isoformat(), "message_count": 0}
 
 @api_router.get("/conversations/{conversation_id}")
 async def get_conversation(conversation_id: str, user: dict = Depends(get_current_user)):
-    conversation = await db.conversations.find_one({
-        "id": conversation_id,
-        "user_id": user['id']
-    })
-    
+    conversation = await db.conversations.find_one({"id": conversation_id, "user_id": user['id']})
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
-    
-    messages = await db.messages.find(
-        {"conversation_id": conversation_id}
-    ).sort("created_at", 1).to_list(1000)
-    
-    return {
-        "conversation": serialize_doc(conversation),
-        "messages": [serialize_doc(msg) for msg in messages]
-    }
+    messages = await db.messages.find({"conversation_id": conversation_id}).sort("created_at", 1).to_list(1000)
+    return {"conversation": serialize_doc(conversation), "messages": [serialize_doc(msg) for msg in messages]}
 
 @api_router.patch("/conversations/{conversation_id}")
-async def update_conversation(
-    conversation_id: str,
-    data: ConversationUpdate,
-    user: dict = Depends(get_current_user)
-):
+async def update_conversation(conversation_id: str, data: ConversationUpdate, user: dict = Depends(get_current_user)):
     result = await db.conversations.update_one(
         {"id": conversation_id, "user_id": user['id']},
         {"$set": {"title": data.title, "updated_at": datetime.now(timezone.utc)}}
     )
-    
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Conversation not found")
-    
     return {"success": True}
 
 @api_router.delete("/conversations/{conversation_id}")
 async def delete_conversation(conversation_id: str, user: dict = Depends(get_current_user)):
-    result = await db.conversations.delete_one({
-        "id": conversation_id,
-        "user_id": user['id']
-    })
-    
+    result = await db.conversations.delete_one({"id": conversation_id, "user_id": user['id']})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Conversation not found")
-    
-    # Delete all messages in the conversation
     await db.messages.delete_many({"conversation_id": conversation_id})
-    
     return {"success": True}
 
 # ==================== CHAT ROUTES ====================
 
 async def stream_hf_response(model_id: str, messages: List[dict]):
-    """Stream response from HuggingFace API"""
-    payload = {
-        "model": model_id,
-        "messages": messages,
-        "stream": True
-    }
-    
+    payload = {"model": model_id, "messages": messages, "stream": True}
     async with httpx.AsyncClient(timeout=120.0) as client:
-        async with client.stream(
-            'POST',
-            HF_API_URL,
-            json=payload,
-            headers={"Content-Type": "application/json"}
-        ) as response:
+        async with client.stream('POST', HF_API_URL, json=payload, headers={"Content-Type": "application/json"}) as response:
             async for line in response.aiter_lines():
                 if line.startswith('data: '):
                     data_str = line[6:]
@@ -467,100 +439,69 @@ async def stream_hf_response(model_id: str, messages: List[dict]):
                     try:
                         chunk = json.loads(data_str)
                         yield f'data: {json.dumps(chunk)}\n\n'
-                    except json.JSONDecodeError:
+                    except:
                         continue
 
 @api_router.post("/chat/send")
-async def send_message(
-    data: ChatRequest,
-    user: dict = Depends(get_current_user)
-):
-    """Send a message and get streaming response"""
-    
-    # Validate model
+async def send_message(data: ChatRequest, user: dict = Depends(get_current_user)):
     if data.model_key not in MODEL_MAPPING:
         raise HTTPException(status_code=400, detail="Invalid model key")
     
+    # Check credits
+    user_credits = await db.user_credits.find_one({"user_id": user['id']})
+    credits = user_credits.get('balance', 0) if user_credits else 0
+    if credits <= 0 and credits != -1:  # -1 means unlimited
+        raise HTTPException(status_code=402, detail="Insufficient credits. Please upgrade your plan.")
+    
     model_info = MODEL_MAPPING[data.model_key]
+    solution_type = data.solution_type if data.solution_type in SOLUTION_TYPES else "chat"
+    system_prompt = SOLUTION_TYPES[solution_type]["system_prompt"]
     
     # Get or create conversation
     if data.conversation_id:
-        conversation = await db.conversations.find_one({
-            "id": data.conversation_id,
-            "user_id": user['id']
-        })
+        conversation = await db.conversations.find_one({"id": data.conversation_id, "user_id": user['id']})
         if not conversation:
             raise HTTPException(status_code=404, detail="Conversation not found")
     else:
-        # Create new conversation
         conv_id = str(uuid.uuid4())
         now = datetime.now(timezone.utc)
-        
-        # Generate title from first message (truncate to 50 chars)
         title = data.message[:50] + "..." if len(data.message) > 50 else data.message
-        
         conversation = {
-            "id": conv_id,
-            "user_id": user['id'],
-            "title": title,
-            "model_key": data.model_key,
-            "created_at": now,
-            "updated_at": now
+            "id": conv_id, "user_id": user['id'], "title": title,
+            "model_key": data.model_key, "solution_type": solution_type,
+            "created_at": now, "updated_at": now
         }
         await db.conversations.insert_one(conversation)
     
     # Save user message
     user_msg_id = str(uuid.uuid4())
-    user_message = {
-        "id": user_msg_id,
-        "conversation_id": conversation['id'],
-        "role": "user",
-        "content": data.message,
-        "attachments": data.attachments,
-        "created_at": datetime.now(timezone.utc)
-    }
-    await db.messages.insert_one(user_message)
+    await db.messages.insert_one({
+        "id": user_msg_id, "conversation_id": conversation['id'],
+        "role": "user", "content": data.message,
+        "attachments": data.attachments, "created_at": datetime.now(timezone.utc)
+    })
     
-    # Get conversation history for context
-    history = await db.messages.find(
-        {"conversation_id": conversation['id']}
-    ).sort("created_at", 1).to_list(50)
-    
-    # Build messages for API
-    api_messages = []
+    # Build messages with system prompt
+    history = await db.messages.find({"conversation_id": conversation['id']}).sort("created_at", 1).to_list(50)
+    api_messages = [{"role": "system", "content": system_prompt}]
     for msg in history:
-        api_messages.append({
-            "role": msg['role'],
-            "content": msg['content']
-        })
+        api_messages.append({"role": msg['role'], "content": msg['content']})
     
-    # Create placeholder for assistant message
+    # Create assistant message placeholder
     assistant_msg_id = str(uuid.uuid4())
-    assistant_message = {
-        "id": assistant_msg_id,
-        "conversation_id": conversation['id'],
-        "role": "assistant",
-        "content": "",
-        "reasoning_content": None,
-        "model_key": data.model_key,
-        "created_at": datetime.now(timezone.utc)
-    }
-    await db.messages.insert_one(assistant_message)
+    await db.messages.insert_one({
+        "id": assistant_msg_id, "conversation_id": conversation['id'],
+        "role": "assistant", "content": "", "model_key": data.model_key,
+        "solution_type": solution_type, "created_at": datetime.now(timezone.utc)
+    })
     
-    # Update conversation
     await db.conversations.update_one(
         {"id": conversation['id']},
-        {"$set": {
-            "model_key": data.model_key,
-            "updated_at": datetime.now(timezone.utc)
-        }}
+        {"$set": {"model_key": data.model_key, "solution_type": solution_type, "updated_at": datetime.now(timezone.utc)}}
     )
     
     async def generate():
         full_content = ""
-        reasoning_content = ""
-        
-        # Send initial metadata
         yield f'data: {json.dumps({"type": "meta", "conversation_id": conversation["id"], "message_id": assistant_msg_id, "user_message_id": user_msg_id})}\n\n'
         
         try:
@@ -572,109 +513,60 @@ async def send_message(
                         break
                     try:
                         chunk = json.loads(data_str)
-                        if 'choices' in chunk and len(chunk['choices']) > 0:
-                            choice = chunk['choices'][0]
-                            delta = choice.get('delta', {})
-                            
-                            # Extract content
-                            content = delta.get('content', '')
+                        if 'choices' in chunk and chunk['choices']:
+                            content = chunk['choices'][0].get('delta', {}).get('content', '')
                             if content:
                                 full_content += content
-                            
-                            # Extract reasoning content if available
-                            rc = delta.get('reasoning_content')
-                            if rc:
-                                reasoning_content += rc
-                            
                             yield f'data: {json.dumps(chunk)}\n\n'
-                    except json.JSONDecodeError:
+                    except:
                         continue
         except Exception as e:
             logger.error(f"Streaming error: {e}")
             yield f'data: {json.dumps({"error": str(e)})}\n\n'
         
-        # Update assistant message with full content
-        await db.messages.update_one(
-            {"id": assistant_msg_id},
-            {"$set": {
-                "content": full_content,
-                "reasoning_content": reasoning_content if reasoning_content else None
-            }}
-        )
+        # Update message and deduct credit
+        await db.messages.update_one({"id": assistant_msg_id}, {"$set": {"content": full_content}})
+        if credits > 0:  # Don't deduct for unlimited
+            await db.user_credits.update_one({"user_id": user['id']}, {"$inc": {"balance": -1}})
     
-    return StreamingResponse(
-        generate(),
-        media_type='text/event-stream',
-        headers={
-            'Cache-Control': 'no-cache',
-            'Connection': 'keep-alive',
-            'X-Accel-Buffering': 'no'
-        }
-    )
+    return StreamingResponse(generate(), media_type='text/event-stream', headers={'Cache-Control': 'no-cache', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no'})
 
 @api_router.post("/chat/regenerate")
-async def regenerate_response(
-    data: RegenerateRequest,
-    user: dict = Depends(get_current_user)
-):
-    """Regenerate the last assistant response"""
-    
-    # Validate model
+async def regenerate_response(data: RegenerateRequest, user: dict = Depends(get_current_user)):
     if data.model_key not in MODEL_MAPPING:
         raise HTTPException(status_code=400, detail="Invalid model key")
     
     model_info = MODEL_MAPPING[data.model_key]
-    
-    # Get conversation
-    conversation = await db.conversations.find_one({
-        "id": data.conversation_id,
-        "user_id": user['id']
-    })
-    
+    conversation = await db.conversations.find_one({"id": data.conversation_id, "user_id": user['id']})
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
     
-    # Get messages and find the last assistant message to replace
-    messages = await db.messages.find(
-        {"conversation_id": data.conversation_id}
-    ).sort("created_at", 1).to_list(100)
+    solution_type = conversation.get('solution_type', 'chat')
+    system_prompt = SOLUTION_TYPES.get(solution_type, SOLUTION_TYPES['chat'])["system_prompt"]
     
-    if not messages:
-        raise HTTPException(status_code=400, detail="No messages to regenerate")
+    messages = await db.messages.find({"conversation_id": data.conversation_id}).sort("created_at", 1).to_list(100)
     
-    # Find last assistant message and remove it
-    last_assistant_idx = None
+    # Remove last assistant message
     for i in range(len(messages) - 1, -1, -1):
         if messages[i]['role'] == 'assistant':
-            last_assistant_idx = i
+            await db.messages.delete_one({"id": messages[i]['id']})
+            messages = messages[:i]
             break
     
-    if last_assistant_idx is not None:
-        await db.messages.delete_one({"id": messages[last_assistant_idx]['id']})
-        messages = messages[:last_assistant_idx]
+    api_messages = [{"role": "system", "content": system_prompt}]
+    for m in messages:
+        api_messages.append({"role": m['role'], "content": m['content']})
     
-    # Build API messages (up to but not including the deleted assistant message)
-    api_messages = [{"role": m['role'], "content": m['content']} for m in messages]
-    
-    # Create new assistant message
     assistant_msg_id = str(uuid.uuid4())
-    assistant_message = {
-        "id": assistant_msg_id,
-        "conversation_id": data.conversation_id,
-        "role": "assistant",
-        "content": "",
-        "reasoning_content": None,
-        "model_key": data.model_key,
+    await db.messages.insert_one({
+        "id": assistant_msg_id, "conversation_id": data.conversation_id,
+        "role": "assistant", "content": "", "model_key": data.model_key,
         "created_at": datetime.now(timezone.utc)
-    }
-    await db.messages.insert_one(assistant_message)
+    })
     
     async def generate():
         full_content = ""
-        reasoning_content = ""
-        
         yield f'data: {json.dumps({"type": "meta", "message_id": assistant_msg_id})}\n\n'
-        
         try:
             async for chunk_line in stream_hf_response(model_info['id'], api_messages):
                 if chunk_line.startswith('data: '):
@@ -684,150 +576,69 @@ async def regenerate_response(
                         break
                     try:
                         chunk = json.loads(data_str)
-                        if 'choices' in chunk and len(chunk['choices']) > 0:
-                            choice = chunk['choices'][0]
-                            delta = choice.get('delta', {})
-                            content = delta.get('content', '')
+                        if 'choices' in chunk and chunk['choices']:
+                            content = chunk['choices'][0].get('delta', {}).get('content', '')
                             if content:
                                 full_content += content
-                            rc = delta.get('reasoning_content')
-                            if rc:
-                                reasoning_content += rc
                             yield f'data: {json.dumps(chunk)}\n\n'
-                    except json.JSONDecodeError:
+                    except:
                         continue
         except Exception as e:
-            logger.error(f"Regenerate streaming error: {e}")
             yield f'data: {json.dumps({"error": str(e)})}\n\n'
-        
-        await db.messages.update_one(
-            {"id": assistant_msg_id},
-            {"$set": {
-                "content": full_content,
-                "reasoning_content": reasoning_content if reasoning_content else None
-            }}
-        )
+        await db.messages.update_one({"id": assistant_msg_id}, {"$set": {"content": full_content}})
     
-    return StreamingResponse(
-        generate(),
-        media_type='text/event-stream',
-        headers={
-            'Cache-Control': 'no-cache',
-            'Connection': 'keep-alive',
-            'X-Accel-Buffering': 'no'
-        }
-    )
+    return StreamingResponse(generate(), media_type='text/event-stream', headers={'Cache-Control': 'no-cache', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no'})
 
-# ==================== FILE UPLOAD ROUTES ====================
+# ==================== FILE UPLOAD ====================
 
 @api_router.post("/upload")
-async def upload_file(
-    file: UploadFile = File(...),
-    user: dict = Depends(get_current_user)
-):
-    """Upload a file (image or document)"""
-    
-    # Validate file size (max 10MB)
+async def upload_file(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
     contents = await file.read()
     if len(contents) > 10 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="File too large (max 10MB)")
     
-    # Validate file type
     allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf', 'text/plain']
     if file.content_type not in allowed_types:
-        raise HTTPException(status_code=400, detail=f"File type not allowed: {file.content_type}")
+        raise HTTPException(status_code=400, detail=f"File type not allowed")
     
-    # Store file in MongoDB GridFS-like approach (base64 for simplicity)
     file_id = str(uuid.uuid4())
-    file_doc = {
-        "id": file_id,
-        "user_id": user['id'],
-        "filename": file.filename,
-        "content_type": file.content_type,
-        "size": len(contents),
+    await db.files.insert_one({
+        "id": file_id, "user_id": user['id'], "filename": file.filename,
+        "content_type": file.content_type, "size": len(contents),
         "data": base64.b64encode(contents).decode('utf-8'),
         "created_at": datetime.now(timezone.utc)
-    }
-    
-    await db.files.insert_one(file_doc)
-    
-    return {
-        "id": file_id,
-        "filename": file.filename,
-        "content_type": file.content_type,
-        "size": len(contents)
-    }
+    })
+    return {"id": file_id, "filename": file.filename, "content_type": file.content_type, "size": len(contents)}
 
-@api_router.get("/files/{file_id}")
-async def get_file(file_id: str, user: dict = Depends(get_current_user)):
-    """Get file metadata and data URL"""
-    file_doc = await db.files.find_one({"id": file_id, "user_id": user['id']})
-    
-    if not file_doc:
-        raise HTTPException(status_code=404, detail="File not found")
-    
-    return {
-        "id": file_doc['id'],
-        "filename": file_doc['filename'],
-        "content_type": file_doc['content_type'],
-        "size": file_doc['size'],
-        "data_url": f"data:{file_doc['content_type']};base64,{file_doc['data']}"
-    }
-
-# ==================== HEALTH CHECK ====================
+# ==================== PAYMENT ROUTES ====================
 
 @api_router.get("/")
 async def root():
-    return {"message": "Nive AI API is running", "version": "1.0.0"}
+    return {"message": "Nive AI API is running", "version": "2.0.0"}
 
 @api_router.get("/health")
 async def health_check():
     return {"status": "healthy"}
 
-# ==================== PAYMENT ROUTES ====================
-
-class CreateOrderRequest(BaseModel):
-    plan_type: str  # 'subscription' or 'credits'
-    plan_id: str    # Plan key from PRICING_PLANS or CREDIT_PACKS
-
-class VerifyPaymentRequest(BaseModel):
-    razorpay_order_id: str
-    razorpay_payment_id: str
-    razorpay_signature: str
-
 @api_router.get("/pricing/plans")
 async def get_pricing_plans():
-    """Get all subscription plans"""
     return {
-        "plans": [
-            {"id": key, **plan}
-            for key, plan in PRICING_PLANS.items()
-        ],
-        "credit_packs": [
-            {"id": key, **pack}
-            for key, pack in CREDIT_PACKS.items()
-        ]
+        "plans": [{"id": k, **v} for k, v in PRICING_PLANS.items()],
+        "credit_packs": [{"id": k, **v} for k, v in CREDIT_PACKS.items()]
     }
 
 @api_router.get("/user/subscription")
 async def get_user_subscription(user: dict = Depends(get_current_user)):
-    """Get current user's subscription status"""
     subscription = await db.subscriptions.find_one({"user_id": user['id'], "status": "active"})
     credits = await db.user_credits.find_one({"user_id": user['id']})
-    
     return {
         "subscription": serialize_doc(subscription) if subscription else None,
-        "credits": credits.get('balance', 50) if credits else 50,  # Default 50 free credits
+        "credits": credits.get('balance', 50) if credits else 50,
         "plan": subscription.get('plan_id', 'free') if subscription else 'free'
     }
 
 @api_router.post("/payment/create-order")
-async def create_payment_order(
-    data: CreateOrderRequest,
-    user: dict = Depends(get_current_user)
-):
-    """Create a Razorpay order for subscription or credits"""
-    
+async def create_payment_order(data: CreateOrderRequest, user: dict = Depends(get_current_user)):
     if data.plan_type == 'subscription':
         if data.plan_id not in PRICING_PLANS:
             raise HTTPException(status_code=400, detail="Invalid plan")
@@ -844,168 +655,83 @@ async def create_payment_order(
         raise HTTPException(status_code=400, detail="Invalid plan type")
     
     if amount == 0:
-        # Free plan - no payment needed
         return {"free": True, "plan_id": data.plan_id}
     
     try:
         order = razorpay_client.order.create({
-            "amount": amount,
-            "currency": "INR",
+            "amount": amount, "currency": "INR",
             "receipt": f"nive_{user['id'][:8]}_{uuid.uuid4().hex[:8]}",
-            "notes": {
-                "user_id": user['id'],
-                "plan_type": data.plan_type,
-                "plan_id": data.plan_id
-            }
+            "notes": {"user_id": user['id'], "plan_type": data.plan_type, "plan_id": data.plan_id}
         })
-        
-        # Save order to database
         await db.orders.insert_one({
-            "id": str(uuid.uuid4()),
-            "razorpay_order_id": order['id'],
-            "user_id": user['id'],
-            "plan_type": data.plan_type,
-            "plan_id": data.plan_id,
-            "amount": amount,
-            "status": "created",
-            "created_at": datetime.now(timezone.utc)
+            "id": str(uuid.uuid4()), "razorpay_order_id": order['id'],
+            "user_id": user['id'], "plan_type": data.plan_type, "plan_id": data.plan_id,
+            "amount": amount, "status": "created", "created_at": datetime.now(timezone.utc)
         })
-        
-        return {
-            "order_id": order['id'],
-            "amount": amount,
-            "currency": "INR",
-            "key_id": RAZORPAY_KEY_ID,
-            "description": description,
-            "prefill": {
-                "name": user.get('name', ''),
-                "email": user.get('email', '')
-            }
-        }
+        return {"order_id": order['id'], "amount": amount, "currency": "INR", "key_id": RAZORPAY_KEY_ID, "description": description, "prefill": {"name": user.get('name', ''), "email": user.get('email', '')}}
     except Exception as e:
         logger.error(f"Razorpay order creation failed: {e}")
-        raise HTTPException(status_code=500, detail="Failed to create order")
+        raise HTTPException(status_code=500, detail=f"Failed to create order: {str(e)}")
 
 @api_router.post("/payment/verify")
-async def verify_payment(
-    data: VerifyPaymentRequest,
-    user: dict = Depends(get_current_user)
-):
-    """Verify Razorpay payment and activate subscription/credits"""
-    
-    # Verify signature
+async def verify_payment(data: VerifyPaymentRequest, user: dict = Depends(get_current_user)):
+    # Verify signature using Razorpay utility
     try:
-        message = f"{data.razorpay_order_id}|{data.razorpay_payment_id}"
-        expected_signature = hmac.new(
-            RAZORPAY_KEY_SECRET.encode(),
-            message.encode(),
-            hashlib.sha256
-        ).hexdigest()
-        
-        if expected_signature != data.razorpay_signature:
-            raise HTTPException(status_code=400, detail="Invalid payment signature")
+        razorpay_client.utility.verify_payment_signature({
+            'razorpay_order_id': data.razorpay_order_id,
+            'razorpay_payment_id': data.razorpay_payment_id,
+            'razorpay_signature': data.razorpay_signature
+        })
     except Exception as e:
         logger.error(f"Signature verification failed: {e}")
         raise HTTPException(status_code=400, detail="Payment verification failed")
     
-    # Get order details
     order = await db.orders.find_one({"razorpay_order_id": data.razorpay_order_id})
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
-    
     if order['user_id'] != user['id']:
         raise HTTPException(status_code=403, detail="Unauthorized")
     
-    # Update order status
     await db.orders.update_one(
         {"razorpay_order_id": data.razorpay_order_id},
-        {"$set": {
-            "status": "paid",
-            "razorpay_payment_id": data.razorpay_payment_id,
-            "paid_at": datetime.now(timezone.utc)
-        }}
+        {"$set": {"status": "paid", "razorpay_payment_id": data.razorpay_payment_id, "paid_at": datetime.now(timezone.utc)}}
     )
     
-    # Process based on plan type
     if order['plan_type'] == 'subscription':
         plan = PRICING_PLANS[order['plan_id']]
-        
-        # Deactivate existing subscription
-        await db.subscriptions.update_many(
-            {"user_id": user['id'], "status": "active"},
-            {"$set": {"status": "cancelled"}}
-        )
-        
-        # Create new subscription
-        subscription = {
-            "id": str(uuid.uuid4()),
-            "user_id": user['id'],
-            "plan_id": order['plan_id'],
-            "status": "active",
-            "credits_per_month": plan['credits'],
-            "started_at": datetime.now(timezone.utc),
-            "expires_at": datetime.now(timezone.utc) + timedelta(days=30)
-        }
-        await db.subscriptions.insert_one(subscription)
-        
-        # Add credits
+        await db.subscriptions.update_many({"user_id": user['id'], "status": "active"}, {"$set": {"status": "cancelled"}})
+        await db.subscriptions.insert_one({
+            "id": str(uuid.uuid4()), "user_id": user['id'], "plan_id": order['plan_id'],
+            "status": "active", "credits_per_month": plan['credits'],
+            "started_at": datetime.now(timezone.utc), "expires_at": datetime.now(timezone.utc) + timedelta(days=30)
+        })
         if plan['credits'] > 0:
-            await db.user_credits.update_one(
-                {"user_id": user['id']},
-                {"$set": {"balance": plan['credits'], "updated_at": datetime.now(timezone.utc)}},
-                upsert=True
-            )
-        
-        return {"success": True, "type": "subscription", "plan": plan['name']}
-        
+            await db.user_credits.update_one({"user_id": user['id']}, {"$set": {"balance": plan['credits']}}, upsert=True)
+        elif plan['credits'] == -1:
+            await db.user_credits.update_one({"user_id": user['id']}, {"$set": {"balance": -1}}, upsert=True)  # Unlimited
+        return {"success": True, "type": "subscription", "plan": plan['name'], "credits": plan['credits']}
     elif order['plan_type'] == 'credits':
         pack = CREDIT_PACKS[order['plan_id']]
-        
-        # Add credits to user balance
-        await db.user_credits.update_one(
-            {"user_id": user['id']},
-            {
-                "$inc": {"balance": pack['credits']},
-                "$set": {"updated_at": datetime.now(timezone.utc)}
-            },
-            upsert=True
-        )
-        
+        await db.user_credits.update_one({"user_id": user['id']}, {"$inc": {"balance": pack['credits']}}, upsert=True)
         return {"success": True, "type": "credits", "credits_added": pack['credits']}
     
     return {"success": True}
 
 @api_router.post("/payment/activate-free")
 async def activate_free_plan(user: dict = Depends(get_current_user)):
-    """Activate free plan for user"""
-    
-    # Check if user already has a subscription
     existing = await db.subscriptions.find_one({"user_id": user['id'], "status": "active"})
     if existing:
         return {"success": True, "message": "Already have an active plan"}
     
-    # Create free subscription
-    subscription = {
-        "id": str(uuid.uuid4()),
-        "user_id": user['id'],
-        "plan_id": "free",
-        "status": "active",
-        "credits_per_month": 50,
-        "started_at": datetime.now(timezone.utc),
-        "expires_at": None  # Free plan doesn't expire
-    }
-    await db.subscriptions.insert_one(subscription)
-    
-    # Set initial credits
-    await db.user_credits.update_one(
-        {"user_id": user['id']},
-        {"$set": {"balance": 50, "updated_at": datetime.now(timezone.utc)}},
-        upsert=True
-    )
-    
+    await db.subscriptions.insert_one({
+        "id": str(uuid.uuid4()), "user_id": user['id'], "plan_id": "free",
+        "status": "active", "credits_per_month": 50,
+        "started_at": datetime.now(timezone.utc), "expires_at": None
+    })
+    await db.user_credits.update_one({"user_id": user['id']}, {"$set": {"balance": 50}}, upsert=True)
     return {"success": True, "credits": 50}
 
-# Include the router in the main app
+# Include router
 app.include_router(api_router)
 
 app.add_middleware(

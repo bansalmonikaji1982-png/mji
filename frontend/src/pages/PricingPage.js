@@ -16,6 +16,7 @@ import {
   CreditCard,
   Gift
 } from 'lucide-react';
+import PoweredBy from '../components/PoweredBy';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -356,11 +357,14 @@ export default function PricingPage() {
             <p className="text-muted-foreground mb-6">
               Need help choosing the right plan? Contact us at support@niveai.com
             </p>
-            <div className="flex items-center justify-center gap-4">
+            <div className="flex items-center justify-center gap-4 mb-8">
               <Button variant="outline" onClick={() => navigate('/')}>
                 Back to Chat
               </Button>
             </div>
+            
+            {/* Powered By Badge */}
+            <PoweredBy className="mt-4" />
           </div>
         </section>
       </div>
