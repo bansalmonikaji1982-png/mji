@@ -1,14 +1,26 @@
 # Nive AI — Development Plan (Updated)
 
 ## Objectives
-- Deliver a **production-ready V1** AI-powered “Code & Marketing Solutions” hub: multi-conversation chat UI, solution selector, model selection (friendly names), markdown rendering, code syntax highlighting, copy/regenerate, theme toggle.
-- Provide a reliable **end-to-end workflow**: *user message → backend → HF proxy → streamed model reply (+ optional reasoning_content) → persisted to MongoDB → rendered in UI*.
+- Deliver a **production-ready V1** AI-powered “Code & Marketing Solutions” hub:
+  - Multi-conversation chat UI
+  - Solution selector (Chat / Code / Marketing modes)
+  - Model selection (friendly names)
+  - Streaming responses + “Thinking…” blocks (reasoning when present)
+  - Markdown + code syntax highlighting
+  - Copy / regenerate actions
+  - Dark/light mode toggle
+- Provide a reliable **end-to-end workflow**:
+  - *user message → backend → HF proxy → streamed model reply (+ optional reasoning_content) → persisted to MongoDB → rendered in UI*
 - Support **JWT authentication** (register/login/logout) with per-user data isolation.
 - Support **file/image uploads** with clear validation and attachment UX.
 - Implement **Razorpay payments** (subscriptions + credit packs) with correct post-payment activation and credit accounting.
-- Add product attribution branding: **“Powered by NVIDIA Nemotron, AWS, and Google Infrastructure”** across eligible UI surfaces.
-- Ensure **24/7 reliability** expectations are met via operational hardening: robust payment verification, resilient streaming, monitoring/logging, and deployment readiness.
-- Confirm feature completeness via automated + manual testing (frontend + backend).
+- Show explicit infrastructure/product attribution across the app:
+  - **“Powered by NVIDIA Nemotron, AWS, and Google Infrastructure”** (in eligible UI surfaces).
+- Ensure **24/7 reliability** expectations are met via operational hardening:
+  - robust payment verification
+  - resilient streaming UX
+  - monitoring/logging and deployment readiness
+- Confirm feature completeness via automated + manual testing (frontend + backend) and user acceptance.
 
 ---
 
@@ -26,7 +38,7 @@
 - Validated the Hugging Face proxy endpoint: `POST https://4idn-my-lovable-api.hf.space/v1/chat/completions`.
 - Confirmed the proxy requires a `model` field.
 - Confirmed **SSE streaming** response format (`data: {...}` chunks + `[DONE]`).
-- Confirmed response schema is OpenAI-compatible with `choices[].delta.content` and supports `reasoning_content` field (present; may be null depending on model/prompt).
+- Confirmed response schema is OpenAI-compatible with `choices[].delta.content` and supports `reasoning_content` field.
 - Probed model IDs and finalized a stable mapping.
 
 **Deliverables**
@@ -50,11 +62,11 @@
 
 **Backend (FastAPI) — implemented**
 - Endpoints:
-  - `GET /api/models` (friendly model list)
+  - `GET /api/models`
   - `GET /api/conversations`, `POST /api/conversations`, `PATCH /api/conversations/{id}`, `DELETE /api/conversations/{id}`
-  - `GET /api/conversations/{id}` (conversation + messages)
-  - `POST /api/chat/send` (SSE streaming passthrough; persists messages)
-  - `POST /api/chat/regenerate` (SSE streaming; replaces last assistant message)
+  - `GET /api/conversations/{id}`
+  - `POST /api/chat/send` (SSE streaming; persists messages)
+  - `POST /api/chat/regenerate` (SSE streaming)
 - Streaming implementation:
   - Proxies upstream HF streaming chunks to the frontend.
   - Accumulates assistant content server-side and persists final message content to MongoDB.
@@ -123,7 +135,7 @@
 
 ---
 
-### Phase 5 — Payments (Razorpay) + subscription/credits ✅ **Implemented, E2E testing pending**
+### Phase 5 — Payments (Razorpay) + subscription/credits ✅ **Implemented; E2E activation verification remains a release gate**
 **User stories**
 1. As a user, I can subscribe to a monthly plan using Razorpay.
 2. As a user, I can buy credit packs.
@@ -132,7 +144,7 @@
 
 **What was implemented**
 - Pricing UI with INR plans + credit packs.
-- Backend endpoints (naming may vary by route):
+- Backend endpoints:
   - `GET /api/pricing/plans`
   - `POST /api/payment/create-order`
   - `POST /api/payment/verify`
@@ -140,14 +152,14 @@
 - Database collections/records:
   - `orders`, `subscriptions`, `credits` updated based on verified payments.
 
-**Known issue (historical) & status**
-- Prior complaint: payment deducted but plan not activated.
-- Backend verification logic has been updated and manually validated in DB once.
-- **Remaining work:** run full end-to-end verification tests (frontend handler → verify endpoint → DB updates) and ensure failures produce actionable UX messaging.
+**Status**
+- Known historical issue: payment deducted but plan not activated.
+- Backend verification logic was updated previously and validated manually once.
+- **Remaining work:** run a full end-to-end payment test (frontend checkout success → verify → DB updates → UI refresh) in a controlled environment before production.
 
 ---
 
-### Phase 6 — UI Pivot: “Code & Marketing Solutions” hub ✅ **UI completed; behavior pending**
+### Phase 6 — UI Pivot: “Code & Marketing Solutions” hub ✅ **Completed**
 **User stories**
 1. As a user, I can choose a solution mode (e.g., Code Generator, SEO, Ad Copy) and the UI reflects it.
 2. As a user, solution selection persists per conversation.
@@ -157,55 +169,40 @@
 - Updated dashboard layout and fixed corrupted `ChatHeader.js`.
 - Conversation record stores `solution_type` and restores it when loading a conversation.
 
-**Gap**
-- Solution selection is not yet enforcing specialized behavior at the model layer (system prompt mapping missing).
-
 ---
 
-### Phase 7 — Solution-Specific AI Logic (System prompt mapping) 🚧 **Planned (P0)**
+### Phase 7 — Solution-Specific AI Logic (System prompt mapping) ✅ **Completed (P0)**
 **Goal**
 Make solution modes functional by injecting a tailored `system` message before sending to the HF proxy.
 
-**Implementation steps**
-- **Backend (`/app/backend/server.py`)**
-  - Define a canonical mapping: `solution_type → system prompt`.
-  - In `/api/chat/send` (and regenerate if appropriate), prepend system message to the outgoing `messages` array based on `solution_type`.
-  - Ensure the system prompt is not duplicated when regenerating (or handle cleanly).
-  - Persist `solution_type` on conversation creation/update.
-- **Frontend (`ChatPage.js`)**
-  - Ensure `solution_type` is always sent in payload (already present) and that new chats set it correctly.
+**What was implemented**
+- Backend (`/app/backend/server.py`):
+  - Canonical mapping exists in `SOLUTION_TYPES` with per-solution `system_prompt`.
+  - `/api/chat/send` prepends the appropriate `system` prompt based on `solution_type`.
+  - `/api/chat/regenerate` reuses the persisted conversation `solution_type`.
+  - `solution_type` persisted and restored per conversation.
 
-**Deliverables**
-- Deterministic, testable prompt mapping for:
-  - `chat`
-  - `code_generate`, `code_debug`, `code_optimize`, `code_explain`, `code_convert`
-  - `marketing_content`, `marketing_seo`, `marketing_social`, `marketing_email`, `marketing_ads`, `marketing_brand`
+**Verified outcomes**
+- Code solutions produce code-focused responses.
+- Marketing solutions produce marketing-focused responses.
 
 ---
 
-### Phase 8 — Attribution Branding: “Powered by NVIDIA Nemotron, AWS, and Google Infrastructure” 🚧 **Planned (P0)**
+### Phase 8 — Attribution Branding: “Powered by NVIDIA Nemotron, AWS, and Google Infrastructure” ✅ **Completed (P0)**
 **Goal**
 Add professional attribution and infrastructure confidence messaging across eligible UI surfaces.
 
-**Placement requirements**
-1. Login/Register pages (footer area)
-2. Chat empty state
-3. Pricing page footer
-4. Sidebar footer
-5. Chat header or message footer (subtle)
+**What was implemented**
+- Reusable component: `/app/frontend/src/components/PoweredBy.js`.
+- Branding placements verified in all required surfaces:
+  1. Login page footer
+  2. Register page footer
+  3. Chat empty state
+  4. Pricing page footer
+  5. Sidebar plan section
 
-**Implementation steps**
-- Create a small reusable UI component, e.g. `PoweredByBadge` or `PoweredByFooter` with muted text and optional small badges.
-- Add to:
-  - `LoginPage.js` and `RegisterPage.js` (footer under auth card)
-  - `EmptyState.js` (below “Powered by model” line, or replace with combined statement)
-  - `PricingPage.js` (footer/FAQ section)
-  - `Sidebar.js` (bottom area above logout/profile)
-  - `ChatHeader.js` (subtle line under header controls) or assistant message footer (choose one to avoid clutter)
-- Ensure it works in dark/light themes and is non-intrusive (muted foreground).
-
-**Note**
-- This is a change from the earlier “no provider branding” constraint and supersedes it.
+**Testing**
+- Confirmed visually via screenshots and automated verification.
 
 ---
 
@@ -216,12 +213,12 @@ Meet the expectation: “even when you sleep, the app works perfectly.”
 **Scope**
 - Payment reliability:
   - Idempotent verify flow (avoid double-credit/activation)
-  - Clear error handling for verify failures
-  - Optional webhook support (if desired) as an additional safety net
+  - Clear error handling + UI messaging for verify failures
+  - Optional webhook support as an additional safety net
 - Chat reliability:
-  - Timeouts, retries with backoff for upstream HF proxy failures
-  - Better frontend error states for streaming interruptions
-  - Abort/stop streaming stability
+  - Timeouts and retry/backoff strategies for upstream HF proxy failures
+  - Better frontend streaming interruption handling
+  - Abort/stop streaming stability and recovery UX
 - Operational readiness:
   - Structured logging (request IDs, user IDs, order IDs)
   - Health endpoint(s) and basic monitoring hooks
@@ -229,28 +226,26 @@ Meet the expectation: “even when you sleep, the app works perfectly.”
 
 ---
 
-### Phase 10 — Final QA & polish 🚧 **Next after P0 items**
+### Phase 10 — Final QA & polish 🚧 **Next after Phase 9 and Payment E2E**
 **What will be verified**
-- Solution modes produce noticeably different outputs.
 - Razorpay payments activate plans/credits correctly every time.
-- Branding appears in all required places and remains subtle/professional.
-- Uploads still work inside the new UI flows.
+- Uploads still work inside the new solutions UI flows.
 - No regressions in conversation CRUD, model switching, thinking blocks, markdown/code copy.
+- Branding remains subtle/professional in dark and light themes.
 
 **Testing**
-- Run automated testing agent (frontend + backend) and add a new test report iteration.
+- Automated testing agent run (frontend + backend) and store test report.
 - Manual E2E:
   - Create subscription order → pay → verify → check DB (`orders`, `subscriptions`, `credits`) → refresh UI.
-  - Create new chat for each solution type and validate prompt behavior.
+  - Repeat for credit packs.
 
 ---
 
 ## Next Actions
-1. **P0:** Implement solution-specific system prompt mapping (Phase 7).
-2. **P0:** Add “Powered by NVIDIA Nemotron, AWS, and Google Infrastructure” across UI surfaces (Phase 8).
-3. **P0:** Run end-to-end Razorpay payment verification testing (Phase 5 testing completion).
-4. **P1:** Reliability hardening for chat streaming + payments + environment validation (Phase 9).
-5. **P1:** Re-test uploads in the revamped solutions UI.
+1. **P0 (Release Gate):** Run end-to-end Razorpay payment verification testing (checkout → verify → DB update → UI refresh).
+2. **P1:** Reliability hardening for chat streaming + payments + environment validation (Phase 9).
+3. **P1:** Re-test uploads in the revamped solutions UI.
+4. **UAT:** User acceptance testing for solutions behavior, UX polish, and pricing flow.
 
 ---
 
@@ -259,7 +254,15 @@ Meet the expectation: “even when you sleep, the app works perfectly.”
 - ✅ Phase 2: UI supports multi-conversation chat, model selection, markdown+code, copy/regenerate, theme toggle, and “Thinking…” collapse.
 - ✅ Phase 3: Conversations/messages persist in MongoDB; uploads work end-to-end.
 - ✅ Phase 4: JWT auth protects data; multi-user flows validated.
-- 🟡 Phase 5: Razorpay integrated; **E2E verification/activation testing pending**.
-- 🟡 Phase 6: Solutions UI implemented; **behavior mapping pending**.
-- ⏳ Phase 8: Attribution branding rollout pending.
+- 🟡 Phase 5: Razorpay integrated; **E2E verification/activation testing is still required before production release**.
+- ✅ Phase 6: Solutions UI implemented and stable.
+- ✅ Phase 7: Solution-specific system prompts implemented and verified.
+- ✅ Phase 8: Attribution branding implemented and verified across 5 required surfaces.
 - ⏳ Phase 9: Reliability hardening pending.
+- ⏳ Phase 10: Final QA/UAT pending.
+
+---
+
+## Test Status (Latest)
+- ✅ Comprehensive testing agent run: **100% pass rate** (frontend + backend)
+- Test report: `/app/test_reports/iteration_3.json`
