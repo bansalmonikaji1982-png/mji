@@ -30,7 +30,6 @@ import secrets
 import hashlib
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2
 from argon2 import PasswordHasher
 import pyotp
 import bleach
@@ -448,7 +447,25 @@ PRICING_PLANS = {
         "name": "Pro",
         "price": 79900,
         "price_display": "₹799",
+        "credits": 2000,
+        "features": ["2000 messages/month", "All AI tools", "Priority processing", "24/7 support"]
+    }
+}
 
+# Credit Packs
+CREDIT_PACKS = {
+    "small": {"name": "100 Credits", "credits": 100, "price": 9900, "price_display": "₹99"},
+    "medium": {"name": "500 Credits", "credits": 500, "price": 39900, "price_display": "₹399", "bonus": "20% bonus"},
+    "large": {"name": "1000 Credits", "credits": 1000, "price": 69900, "price_display": "₹699", "bonus": "40% bonus"}
+}
+
+# Create the main app
+app = FastAPI(title="Nive AI API")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# Add GZip compression middleware for better performance
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 @app.middleware("http")
 async def advanced_threat_detection(request: Request, call_next):
@@ -502,33 +519,6 @@ async def rate_limit_by_endpoint(request: Request, call_next):
     response = await call_next(request)
     return response
 
-        "credits": 2000,
-        "features": ["2000 messages/month", "All AI tools", "Code + Marketing", "Priority support", "API access"]
-    },
-    "unlimited": {
-        "name": "Unlimited",
-        "price": 199900,
-        "price_display": "₹1,999",
-        "credits": -1,
-        "features": ["Unlimited messages", "All AI tools", "Code + Marketing", "24/7 support", "API access", "Custom integrations"]
-    }
-}
-
-# Credit Packs
-CREDIT_PACKS = {
-    "small": {"name": "100 Credits", "credits": 100, "price": 9900, "price_display": "₹99"},
-    "medium": {"name": "500 Credits", "credits": 500, "price": 39900, "price_display": "₹399", "bonus": "20% bonus"},
-    "large": {"name": "1000 Credits", "credits": 1000, "price": 69900, "price_display": "₹699", "bonus": "40% bonus"}
-}
-
-# Create the main app
-app = FastAPI(title="Nive AI API")
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-
-# Add GZip compression middleware for better performance
-app.add_middleware(GZipMiddleware, minimum_size=1000)
-
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer(auto_error=False)
 
@@ -567,9 +557,6 @@ async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
     
     # Set security headers
-    secure_headers.framework.fastapi(response)
-    
-    # Additional custom headers
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "1; mode=block"
@@ -763,7 +750,6 @@ async def register(request: Request, data: UserRegister):
     # LEVEL 7: Generate request fingerprint
     fingerprint = generate_request_fingerprint(request)
     client_ip = request.client.host if request.client else "unknown"
-        raise HTTPException(status_code=400, detail="Email already registered")
     
     # LEVEL 8: Create user with military-grade Argon2 hashing
     user_id = str(uuid.uuid4())
