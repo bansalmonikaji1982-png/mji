@@ -23,6 +23,8 @@ import hashlib
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
+from fastapi.middleware.gzip import GZipMiddleware
+
 from email_validator import validate_email, EmailNotValidError
 import re
 
@@ -232,6 +234,9 @@ app = FastAPI(title="Nive AI API")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+# Add GZip compression middleware for better performance
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer(auto_error=False)
 
@@ -275,7 +280,9 @@ class InternationalInquiry(BaseModel):
     email: EmailStr
     name: str = Field(..., min_length=1, max_length=100)
     country: str = Field(..., min_length=1, max_length=100)
+    company: Optional[str] = Field(None, max_length=200)
     message: Optional[str] = Field(None, max_length=1000)
+    additionalInfo: Optional[dict] = None
 
 
 class ConversationCreate(BaseModel):
@@ -291,6 +298,41 @@ class CreateOrderRequest(BaseModel):
 
 class VerifyPaymentRequest(BaseModel):
     razorpay_order_id: str
+
+
+@app.on_event("startup")
+async def create_indexes():
+    """Create database indexes for better performance"""
+    try:
+        # User indexes
+        await db.users.create_index("email", unique=True)
+        await db.users.create_index("created_at")
+        
+        # Conversation indexes
+        await db.conversations.create_index([("user_id", 1), ("updated_at", -1)])
+        await db.conversations.create_index("id", unique=True)
+        
+        # Message indexes
+        await db.messages.create_index([("conversation_id", 1), ("created_at", 1)])
+        
+        # Credit indexes
+        await db.user_credits.create_index("user_id", unique=True)
+        
+        # Subscription indexes
+        await db.subscriptions.create_index([("user_id", 1), ("status", 1)])
+        
+        # Order indexes
+        await db.orders.create_index([("user_id", 1), ("created_at", -1)])
+        await db.orders.create_index("razorpay_order_id")
+        
+        # Inquiry indexes
+        await db.international_inquiries.create_index([("email", 1), ("created_at", -1)])
+        await db.international_inquiries.create_index("status")
+        
+        logger.info("Database indexes created successfully")
+    except Exception as e:
+        logger.error(f"Error creating indexes: {str(e)}")
+
     razorpay_payment_id: str
     razorpay_signature: str
 
@@ -462,6 +504,49 @@ async def get_conversations(user: dict = Depends(get_current_user)):
             "message_count": conv.get('message_count', 0)
         })
     return result
+
+
+@api_router.get("/conversations/search")
+async def search_conversations(q: str = "", user: dict = Depends(get_current_user)):
+    """Search conversations by title or content"""
+    if not q or len(q) < 2:
+        return []
+    
+    try:
+        # Search in conversation titles
+        title_matches = await db.conversations.find({
+            "user_id": user['id'],
+            "title": {"$regex": q, "$options": "i"}
+        }).sort("updated_at", -1).limit(10).to_list(10)
+        
+        # Search in message content
+        messages = await db.messages.find({
+            "content": {"$regex": q, "$options": "i"}
+        }).limit(50).to_list(50)
+        
+        conversation_ids = list(set([msg['conversation_id'] for msg in messages]))
+        content_matches = await db.conversations.find({
+            "id": {"$in": conversation_ids},
+            "user_id": user['id']
+        }).sort("updated_at", -1).limit(10).to_list(10)
+        
+        # Combine and deduplicate
+        all_matches = {conv['id']: conv for conv in title_matches + content_matches}
+        
+        result = []
+        for conv in sorted(all_matches.values(), key=lambda x: x['updated_at'], reverse=True)[:15]:
+            result.append({
+                "id": conv['id'],
+                "title": conv['title'],
+                "solution_type": conv.get('solution_type', 'chat'),
+                "updated_at": conv['updated_at'].isoformat() if isinstance(conv['updated_at'], datetime) else conv['updated_at']
+            })
+        
+        return result
+    except Exception as e:
+        logger.error(f"Search error: {str(e)}")
+        return []
+
 
 @api_router.post("/conversations")
 async def create_conversation(data: ConversationCreate, user: dict = Depends(get_current_user)):
@@ -1002,7 +1087,9 @@ async def submit_international_inquiry(request: Request, inquiry: InternationalI
             "email": inquiry.email.lower(),
             "name": sanitized_name,
             "country": sanitized_country,
+            "company": sanitize_string(inquiry.company or "", 200),
             "message": sanitized_message,
+            "additionalInfo": inquiry.additionalInfo or {},
             "status": "pending",
             "created_at": datetime.now(timezone.utc),
             "ip_address": request.client.host if request.client else "unknown"
@@ -1010,7 +1097,7 @@ async def submit_international_inquiry(request: Request, inquiry: InternationalI
         
         await db.international_inquiries.insert_one(inquiry_doc)
         
-        logger.info(f"International inquiry submitted: {inquiry_id} from {sanitized_country}")
+        logger.info(f"International inquiry submitted: {inquiry_id} from {sanitized_country} - {inquiry.additionalInfo.get('interestedPlan', 'N/A')}")
         
         return {
             "success": True,

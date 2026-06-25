@@ -1,22 +1,22 @@
 [
   {
-    "content": "Read complete design guidelines from design_guidelines.md",
+    "content": "Improve international inquiry form - add more fields, better styling, validation",
     "status": "completed"
   },
   {
-    "content": "Update global CSS (index.css, App.css) with new premium design tokens",
+    "content": "Add performance optimizations - lazy loading, code splitting, caching",
     "status": "completed"
   },
   {
-    "content": "Update App.js with dark mode and noise overlay",
+    "content": "Add new features: conversation search, keyboard shortcuts, dark mode toggle",
     "status": "completed"
   },
   {
-    "content": "Redesign Login/Register pages - clean, professional",
+    "content": "Test enhanced international form with screenshots",
     "status": "completed"
   },
   {
-    "content": "Document design transformation for user",
-    "status": "in_progress"
+    "content": "Document all new features for user",
+    "status": "completed"
   }
 ]
