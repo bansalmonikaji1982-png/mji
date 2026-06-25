@@ -14,9 +14,13 @@ import {
   Rocket,
   ArrowLeft,
   CreditCard,
-  Gift
+  Gift,
+  Shield,
+  Clock,
+  Users
 } from 'lucide-react';
 import PoweredBy from '../components/PoweredBy';
+import InternationalInquiryForm from '../components/InternationalInquiryForm';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -351,20 +355,84 @@ export default function PricingPage() {
         </section>
 
         {/* FAQ or Info */}
-        <section className="py-16 px-4 border-t border-border/50">
-          <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-2xl font-bold mb-4">Questions?</h2>
-            <p className="text-muted-foreground mb-6">
-              Need help choosing the right plan? Contact us at support@niveai.com
-            </p>
-            <div className="flex items-center justify-center gap-4 mb-8">
-              <Button variant="outline" onClick={() => navigate('/')}>
-                Back to Chat
-              </Button>
+        <section className="py-16 px-4 border-t border-border/50 bg-gradient-to-b from-background to-secondary/20">
+          <div className="max-w-3xl mx-auto">
+            {/* International Inquiry */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="mb-12"
+            >
+              <div className="text-center mb-6">
+                <h2 className="text-2xl font-bold mb-2">🌍 International Customers</h2>
+                <p className="text-muted-foreground">
+                  We currently accept payments in INR (₹) only. If you're outside India, we'd love to help!
+                </p>
+              </div>
+              <div className="max-w-md mx-auto">
+                <InternationalInquiryForm />
+              </div>
+            </motion.div>
+
+            {/* Trust Badges */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.1 }}
+                className="text-center p-6 rounded-xl bg-secondary/40 border border-border"
+              >
+                <Shield className="h-8 w-8 mx-auto mb-3 text-primary" />
+                <h3 className="font-semibold mb-1">Secure Payments</h3>
+                <p className="text-sm text-muted-foreground">Bank-grade encryption with Razorpay</p>
+              </motion.div>
+              
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.2 }}
+                className="text-center p-6 rounded-xl bg-secondary/40 border border-border"
+              >
+                <Clock className="h-8 w-8 mx-auto mb-3 text-primary" />
+                <h3 className="font-semibold mb-1">24/7 Support</h3>
+                <p className="text-sm text-muted-foreground">We're here whenever you need help</p>
+              </motion.div>
+              
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.3 }}
+                className="text-center p-6 rounded-xl bg-secondary/40 border border-border"
+              >
+                <Users className="h-8 w-8 mx-auto mb-3 text-primary" />
+                <h3 className="font-semibold mb-1">Growing Community</h3>
+                <p className="text-sm text-muted-foreground">Join thousands of satisfied users</p>
+              </motion.div>
             </div>
-            
-            {/* Powered By Badge */}
-            <PoweredBy className="mt-4" />
+
+            {/* Contact Section */}
+            <div className="text-center">
+              <h2 className="text-2xl font-bold mb-4">Still have questions?</h2>
+              <p className="text-muted-foreground mb-6">
+                Need help choosing the right plan? Our team is here to assist you.
+              </p>
+              <div className="flex items-center justify-center gap-4 mb-8">
+                <Button variant="outline" onClick={() => navigate('/')}>
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back to Chat
+                </Button>
+                <Button variant="outline" asChild>
+                  <a href="mailto:support@niveai.com">Contact Support</a>
+                </Button>
+              </div>
+              
+              {/* Powered By Badge */}
+              <PoweredBy className="mt-4" />
+            </div>
           </div>
         </section>
       </div>

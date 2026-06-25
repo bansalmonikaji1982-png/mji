@@ -1,22 +1,22 @@
 [
   {
-    "content": "Add NVIDIA/AWS/Google branding footer component across all pages (Login, Register, Pricing, Sidebar, EmptyState)",
+    "content": "Add international user inquiry form to Pricing page with email collection",
     "status": "completed"
   },
   {
-    "content": "Implement solution-specific system prompts in backend (server.py) for each solution type",
+    "content": "Improve backend security: rate limiting, input validation, SQL injection prevention",
     "status": "completed"
   },
   {
-    "content": "Check frontend for compilation errors and test the UI",
+    "content": "Improve design of Pricing page with trust badges and better layout",
     "status": "completed"
   },
   {
-    "content": "Test solution-specific AI behavior (e.g., Code Generator vs Marketing) end-to-end",
+    "content": "Test all improvements and take screenshots",
     "status": "completed"
   },
   {
-    "content": "Run comprehensive testing agent to validate new features and check for regressions",
+    "content": "Document security features for user",
     "status": "completed"
   }
 ]

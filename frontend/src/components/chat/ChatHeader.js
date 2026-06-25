@@ -5,7 +5,7 @@ import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
-import { Moon, Sun, LogOut, User, CreditCard, Zap, Crown, Code, Megaphone, MessageSquare } from 'lucide-react';
+import { Moon, Sun, LogOut, User, CreditCard, Zap, Crown, Code, Megaphone, MessageSquare, Download } from 'lucide-react';
 
 const solutionIcons = {
   chat: MessageSquare,
@@ -51,7 +51,9 @@ export default function ChatHeader({
   userPlan = 'free',
   onLogout,
   onNavigateToPricing,
-  mobileMenuButton
+  mobileMenuButton,
+  onExport,
+  hasActiveConversation
 }) {
   const allSolutions = [...(solutions?.chat || []), ...(solutions?.code || []), ...(solutions?.marketing || [])];
   const currentSolution = allSolutions.find(s => s.key === selectedSolution);
@@ -165,6 +167,20 @@ export default function ChatHeader({
           <Switch checked={theme === 'dark'} onCheckedChange={onThemeToggle} data-testid="theme-toggle-switch" />
           <Moon className="h-4 w-4 text-muted-foreground" />
         </div>
+        
+        {/* Export Button */}
+        {hasActiveConversation && onExport && (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" onClick={() => onExport('pdf')}>
+                  <Download className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Export conversation as PDF</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
 
         {/* User */}
         <DropdownMenu>

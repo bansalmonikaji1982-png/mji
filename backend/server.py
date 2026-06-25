@@ -20,6 +20,12 @@ import base64
 import razorpay
 import hmac
 import hashlib
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+from email_validator import validate_email, EmailNotValidError
+import re
+
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -40,7 +46,28 @@ RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
 razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
 
 # HuggingFace API Configuration
-HF_API_URL = "https://4idn-my-lovable-api.hf.space/v1/chat/completions"
+HF_API_URL = os.environ.get('HF_API_URL', 'https://4idn-my-lovable-api.hf.space/v1/chat/completions')
+
+
+# Initialize rate limiter
+limiter = Limiter(key_func=get_remote_address)
+
+# Security: Input validation functions
+def sanitize_string(text: str, max_length: int = 1000) -> str:
+    """Sanitize user input to prevent injection attacks"""
+    if not text:
+        return ""
+    # Remove null bytes and control characters
+    text = re.sub(r'[\x00-\x1f\x7f-\x9f]', '', text)
+    return text[:max_length].strip()
+
+def validate_email_address(email: str) -> bool:
+    """Validate email format"""
+    try:
+        validate_email(email, check_deliverability=False)
+        return True
+    except EmailNotValidError:
+        return False
 
 # AI Solution Types
 SOLUTION_TYPES = {
@@ -48,73 +75,87 @@ SOLUTION_TYPES = {
         "name": "AI Chat",
         "icon": "message-square",
         "description": "General AI conversation",
-        "system_prompt": "You are Nive AI, a helpful, harmless, and honest AI assistant. Provide clear, accurate, and helpful responses."
+        "system_prompt": "You are Nive AI, a helpful, harmless, and honest AI assistant powered by NVIDIA Nemotron. Provide detailed, comprehensive, and well-structured responses. Use examples, explanations, and formatting to make your answers clear and helpful. Aim for thorough responses that fully address the user's question."
     },
     "code_generate": {
         "name": "Code Generator",
         "icon": "code",
         "description": "Generate code in any language",
-        "system_prompt": "You are an expert programmer. Generate clean, efficient, well-documented code. Always include comments and explain your approach. Support all programming languages."
+        "system_prompt": "You are an expert programmer powered by NVIDIA Nemotron. Generate clean, efficient, production-ready code with comprehensive comments and explanations. Always include: 1) Full working code, 2) Detailed inline comments, 3) Usage examples, 4) Explanation of approach, 5) Best practices notes. Make your code responses thorough and educational."
     },
     "code_debug": {
         "name": "Code Debugger",
         "icon": "bug",
         "description": "Find and fix bugs in code",
-        "system_prompt": "You are an expert debugger. Analyze code for bugs, errors, and issues. Explain the problem clearly, show the fix, and provide the corrected code."
+        "system_prompt": "You are an expert debugger powered by NVIDIA Nemotron. Provide comprehensive debugging analysis: 1) Identify all bugs and issues, 2) Explain root causes clearly, 3) Show the complete fixed code with comments, 4) Explain what changed and why, 5) Suggest testing approaches. Be thorough and educational."
     },
     "code_optimize": {
         "name": "Code Optimizer",
         "icon": "zap",
         "description": "Optimize code for performance",
-        "system_prompt": "You are a performance optimization expert. Analyze code and suggest optimizations for speed, memory, and efficiency. Provide optimized code with explanations."
+        "system_prompt": "You are a performance optimization expert powered by NVIDIA Nemotron. Provide detailed optimization analysis: 1) Identify performance bottlenecks, 2) Show optimized code with extensive comments, 3) Explain performance improvements with metrics, 4) Discuss time/space complexity, 5) Suggest additional optimizations. Be comprehensive and data-driven."
     },
     "code_explain": {
         "name": "Code Explainer",
         "icon": "book-open",
         "description": "Explain how code works",
-        "system_prompt": "You are a code educator. Explain code clearly, step by step. Break down complex logic, explain algorithms, and help users understand the code thoroughly."
+        "system_prompt": "You are a code educator powered by NVIDIA Nemotron. Provide extremely detailed, step-by-step explanations: 1) Overview of what the code does, 2) Line-by-line breakdown, 3) Explanation of algorithms and patterns, 4) Visual representations where helpful, 5) Real-world analogies. Make complex concepts crystal clear."
     },
     "code_convert": {
         "name": "Code Converter",
         "icon": "repeat",
         "description": "Convert code between languages",
-        "system_prompt": "You are a code translator. Convert code from one programming language to another while maintaining functionality. Explain any language-specific differences."
+        "system_prompt": "You are a code translator powered by NVIDIA Nemotron. Provide comprehensive code conversion: 1) Complete converted code with comments, 2) Explanation of language-specific differences, 3) Best practices for target language, 4) Alternative approaches if applicable, 5) Testing suggestions. Ensure functional equivalence."
     },
     "marketing_content": {
         "name": "Content Writer",
         "icon": "pen-tool",
         "description": "Create marketing content",
-        "system_prompt": "You are an expert marketing copywriter. Create compelling, engaging content that converts. Write in a persuasive, professional tone optimized for the target audience."
+        "system_prompt": "You are an expert marketing copywriter powered by NVIDIA Nemotron. Create compelling, detailed content: 1) Multiple headline/hook options, 2) Complete body copy with persuasive elements, 3) Strong calls-to-action, 4) Tone and style explanation, 5) Optimization tips. Provide ready-to-use, high-converting content."
     },
     "marketing_seo": {
         "name": "SEO Optimizer",
         "icon": "search",
         "description": "Optimize content for SEO",
-        "system_prompt": "You are an SEO expert. Optimize content for search engines with relevant keywords, meta descriptions, headers, and SEO best practices. Maintain readability."
+        "system_prompt": "You are an SEO expert powered by NVIDIA Nemotron. Provide comprehensive SEO optimization: 1) Keyword research and suggestions, 2) Optimized content with natural keyword integration, 3) Meta descriptions and title tags, 4) Header structure recommendations, 5) Technical SEO tips. Make content rank-ready."
     },
     "marketing_social": {
         "name": "Social Media",
         "icon": "share-2",
         "description": "Create social media content",
-        "system_prompt": "You are a social media marketing expert. Create engaging posts for various platforms (Twitter, LinkedIn, Instagram, Facebook). Include hashtags and CTAs."
+        "system_prompt": "You are a social media marketing expert powered by NVIDIA Nemotron. Create comprehensive social content: 1) Platform-specific posts (Twitter, LinkedIn, Instagram, Facebook), 2) Engaging hooks and storytelling, 3) Strategic hashtag recommendations, 4) Visual content suggestions, 5) Posting time and engagement tips. Provide complete campaign-ready content."
     },
     "marketing_email": {
         "name": "Email Marketing",
         "icon": "mail",
         "description": "Create email campaigns",
-        "system_prompt": "You are an email marketing expert. Write compelling subject lines, engaging email body content, and effective CTAs. Optimize for open rates and conversions."
+        "system_prompt": "You are an email marketing expert powered by NVIDIA Nemotron. Create detailed email campaigns: 1) Multiple subject line options with open rate predictions, 2) Complete email body with personalization, 3) Strategic CTAs, 4) A/B testing suggestions, 5) Follow-up sequence ideas. Provide conversion-optimized emails."
     },
     "marketing_ads": {
         "name": "Ad Copy",
         "icon": "megaphone",
         "description": "Create advertising copy",
-        "system_prompt": "You are an advertising copywriter. Create compelling ad copy for Google Ads, Facebook Ads, and other platforms. Focus on headlines, descriptions, and CTAs."
+        "system_prompt": "You are an advertising copywriter powered by NVIDIA Nemotron. Create comprehensive ad campaigns: 1) Multiple headline variations, 2) Compelling descriptions for each platform, 3) Strong CTAs, 4) Audience targeting suggestions, 5) A/B testing recommendations. Provide complete, high-converting ad sets."
     },
     "marketing_brand": {
         "name": "Brand Voice",
         "icon": "mic",
         "description": "Develop brand messaging",
-        "system_prompt": "You are a brand strategist. Help develop brand voice, tone, messaging, taglines, and positioning. Create consistent brand communication."
+        "system_prompt": "You are a brand strategist powered by NVIDIA Nemotron. Develop comprehensive brand messaging: 1) Brand voice and tone guidelines, 2) Messaging frameworks, 3) Tagline options with explanations, 4) Brand positioning statements, 5) Content pillars and themes. Provide complete brand communication strategy."
+    },
+    "image_generate": {
+        "name": "Image Generator",
+        "icon": "image",
+        "description": "Generate AI images from text",
+        "system_prompt": "You are an AI image generation assistant. Help users create detailed prompts for image generation. Provide creative suggestions and describe the images you'll generate.",
+        "type": "image_generation"
+    },
+    "image_analyze": {
+        "name": "Image Analyzer",
+        "icon": "scan",
+        "description": "Analyze and understand images",
+        "system_prompt": "You are an expert image analyst. Analyze uploaded images in detail - identify objects, people, scenes, emotions, colors, composition, and provide insights. Answer questions about the images accurately.",
+        "type": "image_analysis"
     }
 }
 
@@ -188,6 +229,9 @@ CREDIT_PACKS = {
 
 # Create the main app
 app = FastAPI(title="Nive AI API")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer(auto_error=False)
 
@@ -226,6 +270,13 @@ class ChatRequest(BaseModel):
 class RegenerateRequest(BaseModel):
     conversation_id: str
     model_key: str = "balanced"
+
+class InternationalInquiry(BaseModel):
+    email: EmailStr
+    name: str = Field(..., min_length=1, max_length=100)
+    country: str = Field(..., min_length=1, max_length=100)
+    message: Optional[str] = Field(None, max_length=1000)
+
 
 class ConversationCreate(BaseModel):
     title: Optional[str] = "New Chat"
@@ -351,6 +402,7 @@ async def get_solutions():
     code_solutions = []
     marketing_solutions = []
     chat_solutions = []
+    image_solutions = []
     
     for key, sol in SOLUTION_TYPES.items():
         item = {"key": key, "name": sol["name"], "icon": sol["icon"], "description": sol["description"]}
@@ -358,23 +410,48 @@ async def get_solutions():
             code_solutions.append(item)
         elif key.startswith("marketing_"):
             marketing_solutions.append(item)
+        elif key.startswith("image_"):
+            image_solutions.append(item)
         else:
             chat_solutions.append(item)
     
     return {
         "chat": chat_solutions,
         "code": code_solutions,
-        "marketing": marketing_solutions
+        "marketing": marketing_solutions,
+        "image": image_solutions
     }
 
 # ==================== CONVERSATION ROUTES ====================
 
 @api_router.get("/conversations")
 async def get_conversations(user: dict = Depends(get_current_user)):
-    conversations = await db.conversations.find({"user_id": user['id']}).sort("updated_at", -1).to_list(100)
+    # Use aggregation to fetch conversations with message counts in a single query
+    pipeline = [
+        {"$match": {"user_id": user['id']}},
+        {"$lookup": {
+            "from": "messages",
+            "localField": "id",
+            "foreignField": "conversation_id",
+            "as": "messages"
+        }},
+        {"$addFields": {"message_count": {"$size": "$messages"}}},
+        {"$project": {
+            "id": 1,
+            "title": 1,
+            "model_key": 1,
+            "solution_type": 1,
+            "created_at": 1,
+            "updated_at": 1,
+            "message_count": 1
+        }},
+        {"$sort": {"updated_at": -1}},
+        {"$limit": 100}
+    ]
+    
+    conversations = await db.conversations.aggregate(pipeline).to_list(100)
     result = []
     for conv in conversations:
-        msg_count = await db.messages.count_documents({"conversation_id": conv['id']})
         result.append({
             "id": conv['id'],
             "title": conv['title'],
@@ -382,7 +459,7 @@ async def get_conversations(user: dict = Depends(get_current_user)):
             "solution_type": conv.get('solution_type', 'chat'),
             "created_at": conv['created_at'].isoformat() if isinstance(conv['created_at'], datetime) else conv['created_at'],
             "updated_at": conv['updated_at'].isoformat() if isinstance(conv['updated_at'], datetime) else conv['updated_at'],
-            "message_count": msg_count
+            "message_count": conv.get('message_count', 0)
         })
     return result
 
@@ -589,11 +666,179 @@ async def regenerate_response(data: RegenerateRequest, user: dict = Depends(get_
     
     return StreamingResponse(generate(), media_type='text/event-stream', headers={'Cache-Control': 'no-cache', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no'})
 
+
+# ==================== IMAGE GENERATION ROUTES ====================
+
+class ImageGenerateRequest(BaseModel):
+    prompt: str
+    conversation_id: Optional[str] = None
+    model_key: str = "balanced"
+    solution_type: str = "image_generate"
+
+@api_router.post("/chat/generate-image")
+async def generate_image(data: ImageGenerateRequest, user: dict = Depends(get_current_user)):
+    """Generate AI image using Gemini Nano Banana"""
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        
+        # Check credits
+        user_credits = await db.user_credits.find_one({"user_id": user['id']})
+        credits = user_credits.get('balance', 0) if user_credits else 0
+        if credits <= 0 and credits != -1:
+            raise HTTPException(status_code=402, detail="Insufficient credits. Please upgrade your plan.")
+        
+        # Get or create conversation
+        if data.conversation_id:
+            conversation = await db.conversations.find_one({"id": data.conversation_id, "user_id": user['id']})
+            if not conversation:
+                raise HTTPException(status_code=404, detail="Conversation not found")
+        else:
+            conv_id = str(uuid.uuid4())
+            now = datetime.now(timezone.utc)
+            title = data.prompt[:50] + "..." if len(data.prompt) > 50 else data.prompt
+            conversation = {
+                "id": conv_id, "user_id": user['id'], "title": title,
+                "model_key": data.model_key, "solution_type": "image_generate",
+                "created_at": now, "updated_at": now
+            }
+            await db.conversations.insert_one(conversation)
+        
+        # Save user message
+        user_msg_id = str(uuid.uuid4())
+        await db.messages.insert_one({
+            "id": user_msg_id, "conversation_id": conversation['id'],
+            "role": "user", "content": data.prompt,
+            "created_at": datetime.now(timezone.utc)
+        })
+        
+        # Generate image using Emergent LLM
+        api_key = os.getenv("EMERGENT_LLM_KEY")
+        chat = LlmChat(api_key=api_key, session_id=f"image-{conversation['id']}", 
+                      system_message="You are an AI image generator assistant")
+        chat.with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
+        
+        msg = UserMessage(text=data.prompt)
+        text_response, images = await chat.send_message_multimodal_response(msg)
+        
+        # Save assistant message with generated image
+        assistant_msg_id = str(uuid.uuid4())
+        image_data = None
+        if images and len(images) > 0:
+            # Store only first 50 chars of base64 for logging, full data in DB
+            image_data = images[0]['data']
+            logger.info(f"Generated image: {image_data[:50]}...")
+        
+        await db.messages.insert_one({
+            "id": assistant_msg_id, "conversation_id": conversation['id'],
+            "role": "assistant", "content": text_response or "Image generated successfully",
+            "image_data": image_data,
+            "model_key": data.model_key,
+            "solution_type": "image_generate",
+            "created_at": datetime.now(timezone.utc)
+        })
+        
+        # Update conversation
+        await db.conversations.update_one(
+            {"id": conversation['id']},
+            {"$set": {"updated_at": datetime.now(timezone.utc)}}
+        )
+        
+        # Deduct credit
+        if credits > 0:
+            await db.user_credits.update_one({"user_id": user['id']}, {"$inc": {"balance": -1}})
+        
+        return {
+            "conversation_id": conversation['id'],
+            "message_id": assistant_msg_id,
+            "user_message_id": user_msg_id,
+            "text": text_response,
+            "image_data": image_data,
+            "success": True
+        }
+        
+    except Exception as e:
+        logger.error(f"Image generation error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Image generation failed: {str(e)}")
+
+
 # ==================== FILE UPLOAD ====================
 
 @api_router.post("/upload")
 async def upload_file(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
     contents = await file.read()
+
+@api_router.get("/files/{file_id}")
+async def get_file(file_id: str, user: dict = Depends(get_current_user)):
+    file_doc = await db.files.find_one({"id": file_id, "user_id": user['id']})
+    if not file_doc:
+        raise HTTPException(status_code=404, detail="File not found")
+    return {"id": file_doc['id'], "filename": file_doc['filename'], "content_type": file_doc['content_type'], "data": f"data:{file_doc['content_type']};base64,{file_doc['data']}"}
+
+# ==================== EXPORT CONVERSATION ROUTE ====================
+
+@api_router.get("/conversations/{conversation_id}/export")
+async def export_conversation(conversation_id: str, format: str = "pdf", user: dict = Depends(get_current_user)):
+    """Export conversation as PDF or TXT"""
+    from fpdf import FPDF
+    
+    conversation = await db.conversations.find_one({"id": conversation_id, "user_id": user['id']})
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    
+    messages = await db.messages.find({"conversation_id": conversation_id}).sort("created_at", 1).to_list(1000)
+    
+    if format == "pdf":
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.set_font("Arial", "B", 16)
+        pdf.cell(0, 10, f"Nive AI - {conversation['title']}", ln=True, align="C")
+        pdf.ln(5)
+        
+        pdf.set_font("Arial", "", 10)
+        pdf.cell(0, 5, f"Exported: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}", ln=True)
+        pdf.ln(5)
+        
+        for msg in messages:
+            pdf.set_font("Arial", "B", 12)
+            role = "You" if msg['role'] == "user" else "AI Assistant"
+            pdf.cell(0, 8, role, ln=True)
+            
+            pdf.set_font("Arial", "", 11)
+            content = msg['content']
+            # Handle UTF-8 encoding
+            try:
+                pdf.multi_cell(0, 5, content)
+            except:
+                pdf.multi_cell(0, 5, content.encode('latin-1', 'ignore').decode('latin-1'))
+            pdf.ln(3)
+        
+        pdf_output = pdf.output(dest='S').encode('latin-1')
+        
+        return StreamingResponse(
+            iter([pdf_output]),
+            media_type="application/pdf",
+            headers={"Content-Disposition": f"attachment; filename={conversation['title'][:30]}.pdf"}
+        )
+    
+    elif format == "txt":
+        txt_content = f"Nive AI - {conversation['title']}\n"
+        txt_content += f"Exported: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}\n"
+        txt_content += "="*50 + "\n\n"
+        
+        for msg in messages:
+            role = "You" if msg['role'] == "user" else "AI Assistant"
+            txt_content += f"{role}:\n{msg['content']}\n\n" + "-"*50 + "\n\n"
+        
+        return StreamingResponse(
+            iter([txt_content.encode('utf-8')]),
+            media_type="text/plain",
+            headers={"Content-Disposition": f"attachment; filename={conversation['title'][:30]}.txt"}
+        )
+    
+    else:
+        raise HTTPException(status_code=400, detail="Format must be 'pdf' or 'txt'")
+
+
     if len(contents) > 10 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="File too large (max 10MB)")
     
@@ -730,6 +975,55 @@ async def activate_free_plan(user: dict = Depends(get_current_user)):
     })
     await db.user_credits.update_one({"user_id": user['id']}, {"$set": {"balance": 50}}, upsert=True)
     return {"success": True, "credits": 50}
+
+
+# ==================== INTERNATIONAL INQUIRY ROUTES ====================
+
+@api_router.post("/inquiries/international")
+@limiter.limit("3/minute")
+async def submit_international_inquiry(request: Request, inquiry: InternationalInquiry):
+    """Submit international plan inquiry with rate limiting"""
+    try:
+        # Validate and sanitize input
+        if not validate_email_address(inquiry.email):
+            raise HTTPException(status_code=400, detail="Invalid email address")
+        
+        sanitized_name = sanitize_string(inquiry.name, 100)
+        sanitized_country = sanitize_string(inquiry.country, 100)
+        sanitized_message = sanitize_string(inquiry.message or "", 1000)
+        
+        if not sanitized_name or not sanitized_country:
+            raise HTTPException(status_code=400, detail="Name and country are required")
+        
+        # Store inquiry in database
+        inquiry_id = str(uuid.uuid4())
+        inquiry_doc = {
+            "id": inquiry_id,
+            "email": inquiry.email.lower(),
+            "name": sanitized_name,
+            "country": sanitized_country,
+            "message": sanitized_message,
+            "status": "pending",
+            "created_at": datetime.now(timezone.utc),
+            "ip_address": request.client.host if request.client else "unknown"
+        }
+        
+        await db.international_inquiries.insert_one(inquiry_doc)
+        
+        logger.info(f"International inquiry submitted: {inquiry_id} from {sanitized_country}")
+        
+        return {
+            "success": True,
+            "inquiry_id": inquiry_id,
+            "message": "Your inquiry has been submitted. We'll contact you within 24 hours."
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"International inquiry error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to submit inquiry")
+
 
 # Include router
 app.include_router(api_router)

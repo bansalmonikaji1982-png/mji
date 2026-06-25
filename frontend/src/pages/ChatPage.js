@@ -11,6 +11,7 @@ import MessageList from '../components/chat/MessageList';
 import Composer from '../components/chat/Composer';
 import EmptyState from '../components/chat/EmptyState';
 import SolutionPicker from '../components/chat/SolutionPicker';
+import ImageGenerator from '../components/chat/ImageGenerator';
 import { Sheet, SheetContent } from '../components/ui/sheet';
 import { Button } from '../components/ui/button';
 import { Menu } from 'lucide-react';
@@ -27,7 +28,7 @@ export default function ChatPage() {
   const [activeConversation, setActiveConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [models, setModels] = useState([]);
-  const [solutions, setSolutions] = useState({ chat: [], code: [], marketing: [] });
+  const [solutions, setSolutions] = useState({ chat: [], code: [], marketing: [], image: [] });
   const [selectedModel, setSelectedModel] = useState('balanced');
   const [selectedSolution, setSelectedSolution] = useState('chat');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -401,6 +402,107 @@ export default function ChatPage() {
     }
   };
 
+  const generateImage = async (prompt) => {
+    if (!prompt.trim() || isStreaming) return;
+
+    if (userCredits <= 0 && userCredits !== -1) {
+      toast.error('No credits remaining. Please upgrade your plan.');
+      navigate('/pricing');
+      return;
+    }
+
+    setIsStreaming(true);
+    
+    try {
+      const response = await axios.post(
+        `${API}/chat/generate-image`,
+        {
+          prompt,
+          conversation_id: activeConversation?.id || null,
+          model_key: selectedModel,
+          solution_type: 'image_generate'
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      if (response.data.success) {
+        // Add user message
+        const userMsg = {
+          id: response.data.user_message_id,
+          role: 'user',
+          content: prompt,
+          created_at: new Date().toISOString()
+        };
+        
+        // Add assistant message with image
+        const assistantMsg = {
+          id: response.data.message_id,
+          role: 'assistant',
+          content: response.data.text || 'Image generated successfully',
+          image_data: response.data.image_data,
+          created_at: new Date().toISOString()
+        };
+        
+        setMessages(prev => [...prev, userMsg, assistantMsg]);
+        
+        if (!activeConversation) {
+          setActiveConversation({ id: response.data.conversation_id, title: prompt.slice(0, 50) });
+          fetchConversations();
+        }
+        
+        // Update credits
+        if (userCredits > 0) {
+          setUserCredits(prev => prev - 1);
+        }
+        
+        toast.success('Image generated successfully!');
+      }
+    } catch (error) {
+      console.error('Image generation error:', error);
+      if (error.response?.status === 402) {
+        toast.error('Insufficient credits. Please upgrade your plan.');
+        navigate('/pricing');
+      } else {
+        toast.error(error.response?.data?.detail || 'Failed to generate image');
+      }
+    } finally {
+      setIsStreaming(false);
+    }
+  };
+
+  const exportConversation = async (format = 'pdf') => {
+    if (!activeConversation) {
+      toast.error('No conversation to export');
+      return;
+    }
+
+    try {
+      const response = await axios.get(
+        `${API}/conversations/${activeConversation.id}/export?format=${format}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          responseType: 'blob'
+        }
+      );
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `${activeConversation.title || 'conversation'}.${format}`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      toast.success(`Conversation exported as ${format.toUpperCase()}`);
+    } catch (error) {
+      console.error('Export error:', error);
+      toast.error('Failed to export conversation');
+    }
+  };
+
+
+
   const sidebarContent = (
     <Sidebar
       conversations={conversations}
@@ -457,6 +559,8 @@ export default function ChatPage() {
           userPlan={userPlan}
           onLogout={logout}
           onNavigateToPricing={() => navigate('/pricing')}
+          onExport={exportConversation}
+          hasActiveConversation={!!activeConversation}
           mobileMenuButton={
             <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSidebarOpen(true)}>
               <Menu className="h-5 w-5" />
@@ -465,7 +569,12 @@ export default function ChatPage() {
         />
 
         <div className="flex-1 overflow-y-auto">
-          {messages.length === 0 ? (
+          {selectedSolution === 'image_generate' && messages.length === 0 ? (
+            <ImageGenerator 
+              onGenerate={generateImage}
+              isGenerating={isStreaming}
+            />
+          ) : messages.length === 0 ? (
             <EmptyState 
               selectedModel={selectedModel} 
               models={models}
@@ -491,13 +600,15 @@ export default function ChatPage() {
           <div ref={messagesEndRef} />
         </div>
 
-        <Composer
-          onSendMessage={sendMessage}
-          onStopStreaming={stopStreaming}
-          isStreaming={isStreaming}
-          token={token}
-          selectedSolution={selectedSolution}
-        />
+        {selectedSolution === 'image_generate' ? null : (
+          <Composer
+            onSendMessage={sendMessage}
+            onStopStreaming={stopStreaming}
+            isStreaming={isStreaming}
+            token={token}
+            selectedSolution={selectedSolution}
+          />
+        )}
       </motion.div>
 
       {/* Solution Picker Modal */}

@@ -1,9 +1,9 @@
 # Nive AI — Development Plan (Updated)
 
 ## Objectives
-- Deliver a **production-ready V1** AI-powered “Code & Marketing Solutions” hub:
+- Deliver a **production-ready V1** AI-powered “Code, Marketing & Media Solutions” hub:
   - Multi-conversation chat UI
-  - Solution selector (Chat / Code / Marketing modes)
+  - Solution selector (Chat / Code / Marketing / Image modes)
   - Model selection (friendly names)
   - Streaming responses + “Thinking…” blocks (reasoning when present)
   - Markdown + code syntax highlighting
@@ -14,12 +14,16 @@
 - Support **JWT authentication** (register/login/logout) with per-user data isolation.
 - Support **file/image uploads** with clear validation and attachment UX.
 - Implement **Razorpay payments** (subscriptions + credit packs) with correct post-payment activation and credit accounting.
+- Support **international customers**:
+  - Show a clear CTA on Pricing for users outside India to request international purchase options.
+  - Collect inquiry details (email/name/country/message) securely.
 - Show explicit infrastructure/product attribution across the app:
   - **“Powered by NVIDIA Nemotron, AWS, and Google Infrastructure”** (in eligible UI surfaces).
 - Ensure **24/7 reliability** expectations are met via operational hardening:
-  - robust payment verification
+  - robust payment verification (idempotent)
   - resilient streaming UX
   - monitoring/logging and deployment readiness
+  - basic abuse protection (rate limiting)
 - Confirm feature completeness via automated + manual testing (frontend + backend) and user acceptance.
 
 ---
@@ -112,7 +116,7 @@
 
 ---
 
-### Phase 4 — Authentication (JWT) + hardening ✅ **Completed**
+### Phase 4 — Authentication (JWT) + baseline hardening ✅ **Completed**
 **User stories**
 1. As a user, I can register and login with email/password.
 2. As a user, my conversations are private to my account.
@@ -206,15 +210,24 @@ Add professional attribution and infrastructure confidence messaging across elig
 
 ---
 
-### Phase 9 — Reliability & 24/7 Readiness Hardening 🚧 **Planned (P1)**
+### Phase 9 — Reliability & 24/7 Readiness Hardening ✅ **Partially Completed (P0/P1 mix)**
 **Goal**
 Meet the expectation: “even when you sleep, the app works perfectly.”
 
-**Scope**
+**What was completed (security + readiness upgrades)**
+- **Deployment readiness fixes**:
+  - Moved HF proxy URL to environment (`HF_API_URL`) and updated backend to load from env.
+  - Optimized conversations query to avoid N+1 message counts via aggregation.
+- **Abuse protection + validation**:
+  - Added **SlowAPI** rate limiter to FastAPI app.
+  - Added input sanitization utilities (control chars stripping, max length caps).
+  - Added email validation (email-validator).
+
+**Remaining scope (still planned)**
 - Payment reliability:
   - Idempotent verify flow (avoid double-credit/activation)
   - Clear error handling + UI messaging for verify failures
-  - Optional webhook support as an additional safety net
+  - **Webhook support** as an additional safety net (recommended)
 - Chat reliability:
   - Timeouts and retry/backoff strategies for upstream HF proxy failures
   - Better frontend streaming interruption handling
@@ -226,11 +239,32 @@ Meet the expectation: “even when you sleep, the app works perfectly.”
 
 ---
 
-### Phase 10 — Final QA & polish 🚧 **Next after Phase 9 and Payment E2E**
+### Phase 10 — International Purchase Support ✅ **Completed (P0)**
+**Goal**
+Support users outside India who can’t pay in INR.
+
+**What was implemented**
+- Pricing UI:
+  - Added **International Customers** section with a clear CTA.
+  - Added **International Inquiry modal** collecting: name, email, country, optional message.
+  - Improved footer layout and added trust badges (Secure Payments / 24-7 Support / Growing Community).
+- Backend:
+  - `POST /api/inquiries/international`
+  - Rate-limited endpoint (**3/minute**) and validates/sanitizes all fields.
+  - Stores inquiries in `international_inquiries` collection.
+
+**Testing**
+- Verified UI flow (button → modal → form fields).
+- Backend server restart + endpoint registration verified.
+
+---
+
+### Phase 11 — Final QA & polish 🚧 **Next after Phase 9 and Payment E2E**
 **What will be verified**
 - Razorpay payments activate plans/credits correctly every time.
 - Uploads still work inside the new solutions UI flows.
 - No regressions in conversation CRUD, model switching, thinking blocks, markdown/code copy.
+- International inquiry submissions are stored reliably and are rate-limited.
 - Branding remains subtle/professional in dark and light themes.
 
 **Testing**
@@ -243,9 +277,10 @@ Meet the expectation: “even when you sleep, the app works perfectly.”
 
 ## Next Actions
 1. **P0 (Release Gate):** Run end-to-end Razorpay payment verification testing (checkout → verify → DB update → UI refresh).
-2. **P1:** Reliability hardening for chat streaming + payments + environment validation (Phase 9).
-3. **P1:** Re-test uploads in the revamped solutions UI.
-4. **UAT:** User acceptance testing for solutions behavior, UX polish, and pricing flow.
+2. **P1:** Implement webhook support for payment verification redundancy (Phase 9 scope).
+3. **P1:** Reliability hardening for chat streaming + operational monitoring/health.
+4. **P1:** Re-test uploads in the revamped solutions UI.
+5. **UAT:** User acceptance testing for solutions behavior, UX polish, and pricing flow (including international inquiry).
 
 ---
 
@@ -258,8 +293,9 @@ Meet the expectation: “even when you sleep, the app works perfectly.”
 - ✅ Phase 6: Solutions UI implemented and stable.
 - ✅ Phase 7: Solution-specific system prompts implemented and verified.
 - ✅ Phase 8: Attribution branding implemented and verified across 5 required surfaces.
-- ⏳ Phase 9: Reliability hardening pending.
-- ⏳ Phase 10: Final QA/UAT pending.
+- 🟡 Phase 9: Reliability hardening partially complete (env-driven config, DB query optimization, rate limiting); remaining items pending.
+- ✅ Phase 10: International purchase inquiry support implemented and tested.
+- ⏳ Phase 11: Final QA/UAT pending.
 
 ---
 

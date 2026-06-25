@@ -67,7 +67,7 @@ function Message({ message, models, onCopy, onRegenerate, isLast, isStreaming, c
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
-              code({ node, inline, className, children, ...props }) {
+              code({ node, inline, className, children, ...props}) {
                 const match = /language-(\w+)/.exec(className || '');
                 const language = match ? match[1] : '';
                 
@@ -90,6 +90,31 @@ function Message({ message, models, onCopy, onRegenerate, isLast, isStreaming, c
           >
             {message.content || (isStreaming ? '' : 'Thinking...')}
           </ReactMarkdown>
+          
+          {/* Generated Image Display */}
+          {message.image_data && (
+            <div className="mt-4">
+              <img
+                src={`data:image/png;base64,${message.image_data}`}
+                alt="Generated"
+                className="rounded-xl border border-border max-w-full h-auto shadow-lg"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                onClick={() => {
+                  const link = document.createElement('a');
+                  link.href = `data:image/png;base64,${message.image_data}`;
+                  link.download = 'generated-image.png';
+                  link.click();
+                  toast.success('Image downloaded');
+                }}
+              >
+                Download Image
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Thinking/Reasoning Block */}
