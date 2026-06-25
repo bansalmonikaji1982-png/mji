@@ -61,19 +61,19 @@ export default function ChatHeader({
 
   return (
     <motion.header 
-      className="h-16 border-b border-border/50 flex items-center justify-between px-4 bg-background/80 backdrop-blur-xl"
+      className="h-14 sm:h-16 border-b border-border/50 flex items-center justify-between px-2 sm:px-4 bg-background/80 backdrop-blur-xl"
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-1">
         {mobileMenuButton}
         
-        {/* Solution Selector */}
+        {/* Solution Selector - Responsive width */}
         <Select value={selectedSolution} onValueChange={onSolutionChange}>
-          <SelectTrigger className="w-[160px] glass border-border/50">
-            <div className="flex items-center gap-2">
-              <SolutionIcon className={`h-4 w-4 ${solutionColors[selectedSolution] || ''}`} />
-              <SelectValue placeholder="Solution" />
+          <SelectTrigger className="w-[120px] sm:w-[160px] glass border-border/50 text-xs sm:text-sm">
+            <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+              <SolutionIcon className={`h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0 ${solutionColors[selectedSolution] || ''}`} />
+              <SelectValue placeholder="Solution" className="truncate" />
             </div>
           </SelectTrigger>
           <SelectContent className="glass-strong max-h-[400px]">
@@ -119,14 +119,14 @@ export default function ChatHeader({
           </SelectContent>
         </Select>
         
-        {/* Model Selector */}
+        {/* Model Selector - Hidden on very small screens */}
         <Select value={selectedModel} onValueChange={onModelChange}>
-          <SelectTrigger className="w-[140px] glass border-border/50" data-testid="model-select">
-            <SelectValue placeholder="Model" />
+          <SelectTrigger className="w-[100px] sm:w-[140px] glass border-border/50 text-xs sm:text-sm" data-testid="model-select">
+            <SelectValue placeholder="Model" className="truncate" />
           </SelectTrigger>
           <SelectContent className="glass-strong">
             {models.map((model) => (
-              <SelectItem key={model.key} value={model.key} data-testid={`model-option-${model.key}`}>
+              <SelectItem key={model.key} value={model.key} data-testid={`model-option-${model.key}`} className="text-xs sm:text-sm">
                 <div className="flex items-center gap-2">
                   <span className="font-medium">{model.name}</span>
                   {model.key === 'ultra' && <Crown className="h-3 w-3 text-yellow-500" />}
@@ -137,7 +137,7 @@ export default function ChatHeader({
         </Select>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1 sm:gap-3 flex-shrink-0">
         {/* Plan Badge */}
         <Badge variant="outline" className="hidden sm:flex capitalize text-xs">
           {userPlan}
