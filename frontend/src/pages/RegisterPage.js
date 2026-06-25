@@ -6,7 +6,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
-import { Loader2, Check } from 'lucide-react';
+import { Loader2, Check, Shield, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import PoweredBy from '../components/PoweredBy';
 
@@ -42,6 +42,7 @@ export default function RegisterPage() {
     'Access to all AI models',
     'Code & marketing solutions',
     'Image generation included',
+    'AES-256 encryption',
     'Cancel anytime, no strings attached'
   ];
 
@@ -184,7 +185,17 @@ export default function RegisterPage() {
                 </Link>
               </div>
 
-              <div className="mt-6 pt-6 border-t">
+              <div className="mt-6 pt-6 border-t space-y-4">
+                <div className="flex items-center justify-center gap-6 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1.5">
+                    <Shield className="w-3.5 h-3.5 text-primary" />
+                    <span>AES-256 Encryption</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-primary" />
+                    <span>Argon2 Hashing</span>
+                  </div>
+                </div>
                 <p className="text-xs text-center text-muted-foreground">
                   By creating an account, you agree to our Terms of Service and Privacy Policy
                 </p>

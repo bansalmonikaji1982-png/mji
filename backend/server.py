@@ -206,6 +206,49 @@ user_activity = defaultdict(lambda: {
     'known_ips': set()
 })
 
+# IP-based brute force protection (GOD-LEVEL)
+ip_login_attempts = defaultdict(lambda: {
+    'attempts': [],
+    'blocked_until': None
+})
+
+def check_ip_brute_force(ip: str) -> tuple[bool, str]:
+    """Advanced IP-based brute force detection"""
+    current_time = time.time()
+    ip_data = ip_login_attempts[ip]
+    
+    # Check if IP is currently blocked
+    if ip_data['blocked_until'] and current_time < ip_data['blocked_until']:
+        remaining = int((ip_data['blocked_until'] - current_time) / 60)
+        return False, f"IP temporarily blocked. Try again in {remaining} minutes."
+    
+    # Clean old attempts (keep last hour)
+    ip_data['attempts'] = [t for t in ip_data['attempts'] if current_time - t < 3600]
+    
+    # Progressive blocking: 3 attempts = 5 min, 5 = 15 min, 7 = 1 hour, 10 = 24 hours
+    attempt_count = len(ip_data['attempts'])
+    
+    if attempt_count >= 10:
+        ip_data['blocked_until'] = current_time + 86400  # 24 hours
+        logger.critical(f"SECURITY: IP {ip} blocked for 24 hours (10+ failed attempts)")
+        return False, "Too many failed attempts. IP blocked for 24 hours."
+    elif attempt_count >= 7:
+        ip_data['blocked_until'] = current_time + 3600  # 1 hour
+        logger.warning(f"SECURITY: IP {ip} blocked for 1 hour (7+ failed attempts)")
+        return False, "Too many failed attempts. IP blocked for 1 hour."
+    elif attempt_count >= 5:
+        ip_data['blocked_until'] = current_time + 900  # 15 minutes
+        return False, "Too many failed attempts. IP blocked for 15 minutes."
+    elif attempt_count >= 3:
+        ip_data['blocked_until'] = current_time + 300  # 5 minutes
+        return False, "Too many failed attempts. Please try again in 5 minutes."
+    
+    return True, "OK"
+
+def record_failed_login_attempt(ip: str):
+    """Record a failed login attempt for IP tracking"""
+    ip_login_attempts[ip]['attempts'].append(time.time())
+
 def detect_anomaly(user_id: str, ip: str, action: str) -> bool:
     """Detect anomalous behavior"""
     activity = user_activity[user_id]
@@ -247,7 +290,9 @@ def validate_email_security(email: str) -> tuple[bool, str]:
     # Check for disposable email domains
     disposable_domains = [
         'tempmail.com', '10minutemail.com', 'guerrillamail.com', 
-        'mailinator.com', 'throwaway.email', 'getnada.com'
+        'mailinator.com', 'throwaway.email', 'getnada.com',
+        'temp-mail.org', 'fakeinbox.com', 'trashmail.com',
+        'yopmail.com', 'maildrop.cc', 'sharklasers.com'
     ]
     
     domain = email.split('@')[-1].lower()
@@ -271,10 +316,50 @@ def check_password_breach(password: str) -> bool:
         'password', '123456', '12345678', 'qwerty', 'abc123',
         'monkey', '1234567', 'letmein', 'trustno1', 'dragon',
         'baseball', '111111', 'iloveyou', 'master', 'sunshine',
-        'ashley', 'bailey', 'shadow', '123123', '654321'
+        'ashley', 'bailey', 'shadow', '123123', '654321',
+        'password123', 'password1', 'admin', 'welcome', 'login'
     ]
     
     return password.lower() in common_passwords
+
+def validate_password_strength_advanced(password: str) -> tuple[bool, str]:
+    """GOD-LEVEL password strength validation"""
+    if len(password) < 8:
+        return False, "Password must be at least 8 characters long"
+    
+    if len(password) > 128:
+        return False, "Password too long (max 128 characters)"
+    
+    # Check for common patterns
+    if password.lower() in ['password', '12345678', 'qwerty123']:
+        return False, "Password is too common and easily guessable"
+    
+    # Check if password is in breach database
+    if check_password_breach(password):
+        return False, "This password has been found in data breaches. Please choose a different one."
+    
+    # Check for sequential characters
+    sequential = ['123', '234', '345', '456', '567', '678', '789', 'abc', 'bcd', 'cde']
+    if any(seq in password.lower() for seq in sequential):
+        return False, "Password contains sequential characters. Please use a stronger password."
+    
+    # Check for repeated characters (more than 3 in a row)
+    for i in range(len(password) - 3):
+        if password[i] == password[i+1] == password[i+2] == password[i+3]:
+            return False, "Password contains too many repeated characters"
+    
+    # Advanced strength check
+    has_upper = any(c.isupper() for c in password)
+    has_lower = any(c.islower() for c in password)
+    has_digit = any(c.isdigit() for c in password)
+    has_special = any(c in '!@#$%^&*()_+-=[]{}|;:,.<>?' for c in password)
+    
+    strength_score = sum([has_upper, has_lower, has_digit, has_special])
+    
+    if strength_score < 3:
+        return False, "Password must contain at least 3 of: uppercase, lowercase, numbers, special characters"
+    
+    return True, "Password is strong"
 
 # ============== EXTREME SECURITY: REQUEST FINGERPRINTING ==============
 
@@ -687,12 +772,16 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
 
-def create_token(user_id: str) -> str:
+def create_token(user_id: str, fingerprint: str = None) -> str:
+    """Create JWT token with enhanced security claims"""
     payload = {
         'user_id': user_id,
         'exp': datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION_HOURS),
-        'iat': datetime.now(timezone.utc)
+        'iat': datetime.now(timezone.utc),
+        'jti': secrets.token_urlsafe(16),  # Unique token ID for revocation
     }
+    if fingerprint:
+        payload['fp'] = fingerprint[:16]  # First 16 chars of fingerprint for validation
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 def decode_token(token: str) -> Optional[dict]:
@@ -727,14 +816,10 @@ async def register(request: Request, data: UserRegister):
         logger.warning(f"Registration blocked: {email_message} - {data.email}")
         raise HTTPException(status_code=400, detail=email_message)
     
-    # LEVEL 3: Password strength validation
-    is_strong, password_message = validate_password_strength(data.password)
+    # LEVEL 3: Password strength validation (GOD-LEVEL)
+    is_strong, password_message = validate_password_strength_advanced(data.password)
     if not is_strong:
         raise HTTPException(status_code=400, detail=password_message)
-    
-    # LEVEL 4: Check for breached passwords
-    if check_password_breach(data.password):
-        raise HTTPException(status_code=400, detail="This password has been compromised in data breaches. Please choose a different password.")
     
     # LEVEL 5: Sanitize inputs (XSS prevention)
     email = sanitize_html(sanitize_string(data.email.lower(), 255))
@@ -788,7 +873,7 @@ async def register(request: Request, data: UserRegister):
     
     logger.info(f"New user registered: {email} from {client_ip}")
     
-    token = create_token(user_id)
+    token = create_token(user_id, fingerprint)
     return TokenResponse(
         access_token=token,
         user=UserResponse(id=user_id, email=user['email'], name=user['name'], created_at=user['created_at'])
@@ -799,6 +884,12 @@ async def register(request: Request, data: UserRegister):
 async def login(request: Request, data: UserLogin):
     client_ip = request.client.host if request.client else "unknown"
     fingerprint = generate_request_fingerprint(request)
+    
+    # LEVEL 0: IP-based brute force protection (GOD-LEVEL)
+    ip_allowed, ip_message = check_ip_brute_force(client_ip)
+    if not ip_allowed:
+        logger.warning(f"SECURITY: Blocked login attempt from {client_ip}: {ip_message}")
+        raise HTTPException(status_code=429, detail=ip_message)
     
     # LEVEL 1: Sanitize email
     email = sanitize_html(sanitize_string(data.email.lower(), 255))
@@ -843,6 +934,7 @@ async def login(request: Request, data: UserLogin):
     # LEVEL 5: Verify credentials with Argon2
     if not user:
         # Don't reveal if user doesn't exist
+        record_failed_login_attempt(client_ip)  # Track IP-based attempts
         logger.warning(f"Login attempt with non-existent email: {email} from {client_ip}")
         await db.security_logs.insert_one({
             "event": "failed_login",
@@ -867,6 +959,8 @@ async def login(request: Request, data: UserLogin):
     
     if not password_valid:
         # LEVEL 6: Handle failed login
+        record_failed_login_attempt(client_ip)  # Track IP-based attempts
+        
         await db.users.update_one(
             {"id": user['id']},
             {
@@ -914,7 +1008,7 @@ async def login(request: Request, data: UserLogin):
     
     logger.info(f"Successful login: {email} from {client_ip}")
     
-    token = create_token(user['id'])
+    token = create_token(user['id'], fingerprint)
     return TokenResponse(
         access_token=token,
         user=UserResponse(id=user['id'], email=user['email'], name=user.get('name'), created_at=user['created_at'])
