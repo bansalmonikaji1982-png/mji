@@ -1,176 +1,203 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
+import { motion } from 'framer-motion';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Loader2, Check } from 'lucide-react';
 import { toast } from 'sonner';
-import { Loader2, Sparkles, ArrowRight, Check } from 'lucide-react';
 import PoweredBy from '../components/PoweredBy';
 
 export default function RegisterPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [loading, setLoading] = useState(false);
-  const { register } = useAuth();
   const navigate = useNavigate();
+  const { register } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({ name: '', email: '', password: '' });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (password.length < 6) {
+    if (formData.password.length < 6) {
       toast.error('Password must be at least 6 characters');
       return;
     }
     
     setLoading(true);
-
+    
     try {
-      await register(email, password, name);
-      toast.success('Account created! Welcome to Nive AI');
+      await register(formData.name, formData.email, formData.password);
+      toast.success('Account created successfully!');
       navigate('/');
     } catch (error) {
-      console.error('Registration error:', error);
-      toast.error(error.response?.data?.detail || 'Registration failed. Please try again.');
+      toast.error(error.response?.data?.detail || 'Registration failed');
     } finally {
       setLoading(false);
     }
   };
 
   const benefits = [
-    "50 free messages to start",
-    "Access to all AI models",
-    "Save unlimited conversations"
+    '50 free credits to get started',
+    'Access to all AI models',
+    'Code & marketing solutions',
+    'Image generation included',
+    'Cancel anytime, no strings attached'
   ];
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background */}
-      <div className="bg-pattern" />
-      <div className="gradient-hero absolute inset-0" />
-      
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md relative z-10"
-      >
-        <Card className="glass-strong border-border/50 shadow-2xl">
-          <CardHeader className="text-center space-y-2 pb-2">
-            <motion.div 
-              className="flex items-center justify-center gap-3 mb-4"
-              initial={{ scale: 0.8 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.2 }}
-            >
-              <div className="p-3 rounded-2xl bg-primary/10 border border-primary/20 animate-pulse-glow">
-                <Sparkles className="h-8 w-8 text-primary" />
-              </div>
-            </motion.div>
-            <CardTitle className="text-3xl font-bold font-display">Create account</CardTitle>
-            <CardDescription className="text-base">Start chatting with AI in seconds</CardDescription>
-          </CardHeader>
-          
-          <CardContent className="pt-4">
-            {/* Benefits */}
-            <div className="mb-6 p-4 rounded-xl bg-primary/5 border border-primary/10">
-              <p className="text-sm font-medium mb-2">Free account includes:</p>
-              <ul className="space-y-1">
-                {benefits.map((benefit, i) => (
-                  <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Check className="h-4 w-4 text-primary" />
-                    {benefit}
-                  </li>
-                ))}
-              </ul>
-            </div>
+    <div className="min-h-screen bg-background grid lg:grid-cols-2">
+      {/* Left Panel - Benefits */}
+      <div className="hidden lg:flex flex-col justify-between p-12 bg-card border-r">
+        <div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+          >
+            <h1 className="text-4xl font-display font-bold tracking-tight mb-2">
+              Start building with Nive AI
+            </h1>
+            <p className="text-base text-muted-foreground">
+              Join thousands of developers and marketers
+            </p>
+          </motion.div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name" className="text-sm font-medium">Name</Label>
-                <Input
-                  id="name"
-                  type="text"
-                  placeholder="Your name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="h-11"
-                  data-testid="register-name-input"
-                />
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+            className="mt-16 space-y-4"
+          >
+            {benefits.map((benefit, i) => (
+              <div key={i} className="flex items-start gap-3">
+                <div className="flex-shrink-0 w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center mt-0.5">
+                  <Check className="w-3 h-3 text-primary" />
+                </div>
+                <p className="text-sm text-foreground">{benefit}</p>
               </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-medium">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="h-11"
-                  data-testid="register-email-input"
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="password" className="text-sm font-medium">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="At least 6 characters"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={6}
-                  className="h-11"
-                  data-testid="register-password-input"
-                />
-              </div>
-              
-              <Button
-                type="submit"
-                className="w-full h-11 text-base font-medium"
-                disabled={loading}
-                data-testid="register-submit-button"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creating account...
-                  </>
-                ) : (
-                  <>
-                    Create free account
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </>
-                )}
-              </Button>
-            </form>
-            
-            <div className="mt-6 text-center">
-              <p className="text-sm text-muted-foreground">
-                Already have an account?{' '}
+            ))}
+          </motion.div>
+
+          <div className="mt-12 p-6 rounded-2xl bg-secondary/40 border">
+            <p className="text-sm text-muted-foreground mb-2">Trusted by professionals</p>
+            <p className="text-2xl font-display font-semibold">10,000+ users</p>
+            <p className="text-xs text-muted-foreground mt-1">and growing every day</p>
+          </div>
+        </div>
+
+        <PoweredBy className="mt-auto" />
+      </div>
+
+      {/* Right Panel - Form */}
+      <div className="flex items-center justify-center p-6 lg:p-12">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+          className="w-full max-w-md"
+        >
+          {/* Mobile Logo */}
+          <div className="lg:hidden mb-8">
+            <h1 className="text-3xl font-display font-bold tracking-tight">Nive AI</h1>
+            <p className="text-sm text-muted-foreground mt-1">Create your account</p>
+          </div>
+
+          <Card className="border shadow-premium">
+            <CardHeader className="space-y-1">
+              <CardTitle className="text-2xl font-display">Create account</CardTitle>
+              <CardDescription>
+                Get started with 50 free credits
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Full name</Label>
+                  <Input
+                    id="name"
+                    placeholder="John Doe"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    required
+                    disabled={loading}
+                    className="focus-ring"
+                    data-testid="register-name-input"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    required
+                    disabled={loading}
+                    className="focus-ring"
+                    data-testid="register-email-input"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="At least 6 characters"
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    required
+                    disabled={loading}
+                    className="focus-ring"
+                    data-testid="register-password-input"
+                    minLength={6}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Must be at least 6 characters long
+                  </p>
+                </div>
+
+                <Button
+                  type="submit"
+                  className="w-full btn-press"
+                  disabled={loading}
+                  data-testid="register-submit-button"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Creating account...
+                    </>
+                  ) : (
+                    'Create account'
+                  )}
+                </Button>
+              </form>
+
+              <div className="mt-6 text-center text-sm">
+                <span className="text-muted-foreground">Already have an account? </span>
                 <Link to="/login" className="text-primary hover:underline font-medium">
                   Sign in
                 </Link>
-              </p>
-            </div>
+              </div>
 
-            <div className="mt-4 text-center">
-              <Link to="/pricing" className="text-xs text-muted-foreground hover:text-primary transition-colors">
-                View all plans →
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-        
-        {/* Powered By Badge */}
-        <PoweredBy className="mt-8" />
-      </motion.div>
+              <div className="mt-6 pt-6 border-t">
+                <p className="text-xs text-center text-muted-foreground">
+                  By creating an account, you agree to our Terms of Service and Privacy Policy
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Mobile Powered By */}
+          <div className="lg:hidden mt-8">
+            <PoweredBy className="justify-center" />
+          </div>
+        </motion.div>
+      </div>
     </div>
   );
 }

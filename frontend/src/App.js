@@ -14,12 +14,10 @@ const ProtectedRoute = ({ children }) => {
   
   if (loading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-background relative">
-        <div className="bg-pattern" />
-        <div className="gradient-hero absolute inset-0" />
-        <div className="relative z-10 flex flex-col items-center gap-4">
+      <div className="h-screen flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
           <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full" />
-          <p className="text-muted-foreground animate-pulse">Loading Nive AI...</p>
+          <p className="text-sm text-muted-foreground">Loading...</p>
         </div>
       </div>
     );
@@ -38,12 +36,10 @@ const PublicRoute = ({ children }) => {
   
   if (loading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-background relative">
-        <div className="bg-pattern" />
-        <div className="gradient-hero absolute inset-0" />
-        <div className="relative z-10 flex flex-col items-center gap-4">
+      <div className="h-screen flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
           <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full" />
-          <p className="text-muted-foreground animate-pulse">Loading Nive AI...</p>
+          <p className="text-sm text-muted-foreground">Loading...</p>
         </div>
       </div>
     );
@@ -94,11 +90,14 @@ function AppRoutes() {
 
 function App() {
   return (
-    <ThemeProvider>
+    <ThemeProvider defaultTheme="dark">
       <AuthProvider>
         <BrowserRouter>
-          <AppRoutes />
-          <Toaster position="top-center" richColors />
+          <div className="App dark">
+            <div className="noise-overlay" />
+            <AppRoutes />
+            <Toaster position="top-center" richColors />
+          </div>
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>
