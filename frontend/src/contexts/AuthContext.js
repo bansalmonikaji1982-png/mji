@@ -43,12 +43,8 @@ export const AuthProvider = ({ children }) => {
     setToken(access_token);
     setUser(userData);
     
-    // Show legal warning if not shown in this session
-    const warningShown = sessionStorage.getItem('legal_warning_shown');
-    if (!warningShown) {
-      setShowLegalWarning(true);
-      sessionStorage.setItem('legal_warning_shown', 'true');
-    }
+    // Always show legal warning on every login
+    setShowLegalWarning(true);
     
     return userData;
   };
@@ -62,7 +58,6 @@ export const AuthProvider = ({ children }) => {
     
     // Always show legal warning for new users
     setShowLegalWarning(true);
-    sessionStorage.setItem('legal_warning_shown', 'true');
     
     return userData;
   };
