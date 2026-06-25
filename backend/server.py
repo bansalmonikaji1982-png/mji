@@ -25,6 +25,10 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from fastapi.middleware.gzip import GZipMiddleware
 
+from secure import Secure
+import secrets
+import hashlib
+
 from email_validator import validate_email, EmailNotValidError
 import re
 
@@ -62,6 +66,51 @@ def sanitize_string(text: str, max_length: int = 1000) -> str:
     # Remove null bytes and control characters
     text = re.sub(r'[\x00-\x1f\x7f-\x9f]', '', text)
     return text[:max_length].strip()
+
+
+# Enhanced security validation functions
+def validate_password_strength(password: str) -> tuple[bool, str]:
+    """Validate password meets security requirements"""
+    if len(password) < 8:
+        return False, "Password must be at least 8 characters long"
+    if not any(c.isupper() for c in password):
+        return False, "Password must contain at least one uppercase letter"
+    if not any(c.islower() for c in password):
+        return False, "Password must contain at least one lowercase letter"
+    if not any(c.isdigit() for c in password):
+        return False, "Password must contain at least one number"
+    return True, "Password is strong"
+
+def sanitize_filename(filename: str) -> str:
+    """Sanitize filename to prevent directory traversal"""
+    # Remove any path separators
+    filename = filename.replace('/', '').replace('\\', '').replace('..', '')
+    # Remove dangerous characters
+    dangerous_chars = ['<', '>', ':', '"', '|', '?', '*']
+    for char in dangerous_chars:
+        filename = filename.replace(char, '')
+    return filename[:255]  # Limit filename length
+
+def validate_json_input(data: dict, max_depth: int = 5) -> bool:
+    """Prevent JSON bomb attacks"""
+    def check_depth(obj, depth=0):
+        if depth > max_depth:
+            return False
+        if isinstance(obj, dict):
+            return all(check_depth(v, depth + 1) for v in obj.values())
+        elif isinstance(obj, list):
+            return all(check_depth(item, depth + 1) for item in obj)
+        return True
+    return check_depth(data)
+
+def generate_secure_token() -> str:
+    """Generate cryptographically secure random token"""
+    return secrets.token_urlsafe(32)
+
+def hash_sensitive_data(data: str) -> str:
+    """Hash sensitive data with SHA-256"""
+    return hashlib.sha256(data.encode()).hexdigest()
+
 
 def validate_email_address(email: str) -> bool:
     """Validate email format"""
@@ -265,6 +314,59 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     user: UserResponse
 
+
+# Security headers middleware
+secure_headers = Secure.with_default_headers()
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Add comprehensive security headers to all responses"""
+    response = await call_next(request)
+    
+    # Set security headers
+    secure_headers.framework.fastapi(response)
+    
+    # Additional custom headers
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:;"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    
+    return response
+
+@app.middleware("http")
+async def validate_content_type(request: Request, call_next):
+    """Validate content type for POST/PUT requests"""
+    if request.method in ["POST", "PUT", "PATCH"]:
+        content_type = request.headers.get("content-type", "")
+        if content_type and not content_type.startswith(("application/json", "multipart/form-data", "application/x-www-form-urlencoded")):
+            return JSONResponse(
+                status_code=415,
+                content={"detail": "Unsupported Media Type"}
+            )
+    response = await call_next(request)
+    return response
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Log all requests for security monitoring"""
+    client_ip = request.client.host if request.client else "unknown"
+    logger.info(f"Request: {request.method} {request.url.path} from {client_ip}")
+    
+    # Check for suspicious patterns
+    suspicious_patterns = ["../", "..\\", "<script", "javascript:", "onerror=", "onload=", "eval(", "SELECT * FROM", "DROP TABLE", "UNION SELECT"]
+    request_str = str(request.url)
+    for pattern in suspicious_patterns:
+        if pattern.lower() in request_str.lower():
+            logger.warning(f"Suspicious request detected from {client_ip}: {request.url}")
+    
+    response = await call_next(request)
+    return response
+
+
 class ChatRequest(BaseModel):
     conversation_id: Optional[str] = None
     model_key: str = "balanced"
@@ -383,18 +485,37 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 # ==================== AUTH ROUTES ====================
 
 @api_router.post("/auth/register", response_model=TokenResponse)
-async def register(data: UserRegister):
-    existing = await db.users.find_one({"email": data.email.lower()})
+@limiter.limit("3/hour")
+async def register(request: Request, data: UserRegister):
+    # Validate email format
+    if not validate_email_address(data.email):
+        raise HTTPException(status_code=400, detail="Invalid email format")
+    
+    # Validate password strength
+    is_strong, message = validate_password_strength(data.password)
+    if not is_strong:
+        raise HTTPException(status_code=400, detail=message)
+    
+    # Sanitize inputs
+    email = sanitize_string(data.email.lower(), 255)
+    name = sanitize_string(data.name, 100) if data.name else "User"
+    
+    # Check if user exists
+    existing = await db.users.find_one({"email": email})
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
+        raise HTTPException(status_code=400, detail="Email already registered")
     
+    # Create user with sanitized data
     user_id = str(uuid.uuid4())
     user = {
         "id": user_id,
-        "email": data.email.lower(),
+        "email": email,
         "password_hash": hash_password(data.password),
-        "name": data.name or data.email.split('@')[0],
-        "created_at": datetime.now(timezone.utc)
+        "name": name,
+        "created_at": datetime.now(timezone.utc),
+        "last_login": datetime.now(timezone.utc),
+        "failed_login_attempts": 0
     }
     await db.users.insert_one(user)
     
@@ -405,6 +526,9 @@ async def register(data: UserRegister):
         upsert=True
     )
     
+    # Log registration
+    logger.info(f"New user registered: {email} from {request.client.host if request.client else 'unknown'}")
+    
     token = create_token(user_id)
     return TokenResponse(
         access_token=token,
@@ -412,10 +536,46 @@ async def register(data: UserRegister):
     )
 
 @api_router.post("/auth/login", response_model=TokenResponse)
-async def login(data: UserLogin):
-    user = await db.users.find_one({"email": data.email.lower()})
+@limiter.limit("5/minute")
+async def login(request: Request, data: UserLogin):
+    # Sanitize email
+    email = sanitize_string(data.email.lower(), 255)
+    
+    user = await db.users.find_one({"email": email})
+    
+    # Check for account lockout (after 5 failed attempts)
+    if user and user.get('failed_login_attempts', 0) >= 5:
+        last_attempt = user.get('last_failed_attempt')
+        if last_attempt and (datetime.now(timezone.utc) - last_attempt).seconds < 900:  # 15 minutes
+            logger.warning(f"Account locked: {email} from {request.client.host if request.client else 'unknown'}")
+            raise HTTPException(status_code=429, detail="Account temporarily locked due to too many failed attempts. Try again in 15 minutes.")
+    
+    # Verify credentials
     if not user or not verify_password(data.password, user['password_hash']):
+        # Increment failed attempts
+        if user:
+            await db.users.update_one(
+                {"id": user['id']},
+                {
+                    "$inc": {"failed_login_attempts": 1},
+                    "$set": {"last_failed_attempt": datetime.now(timezone.utc)}
+                }
+            )
+        logger.warning(f"Failed login attempt for {email} from {request.client.host if request.client else 'unknown'}")
         raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    # Reset failed attempts on successful login
+    await db.users.update_one(
+        {"id": user['id']},
+        {
+            "$set": {
+                "failed_login_attempts": 0,
+                "last_login": datetime.now(timezone.utc)
+            }
+        }
+    )
+    
+    logger.info(f"Successful login: {email} from {request.client.host if request.client else 'unknown'}")
     
     token = create_token(user['id'])
     return TokenResponse(
@@ -605,7 +765,17 @@ async def stream_hf_response(model_id: str, messages: List[dict]):
                         continue
 
 @api_router.post("/chat/send")
-async def send_message(data: ChatRequest, user: dict = Depends(get_current_user)):
+@limiter.limit("30/minute")
+async def send_message(request: Request, data: ChatRequest, user: dict = Depends(get_current_user)):
+    # Validate input length
+    if len(data.message) > 10000:
+        raise HTTPException(status_code=400, detail="Message too long (max 10,000 characters)")
+    
+    # Sanitize message
+    sanitized_message = sanitize_string(data.message, 10000)
+    if not sanitized_message.strip():
+        raise HTTPException(status_code=400, detail="Message cannot be empty")
+    
     if data.model_key not in MODEL_MAPPING:
         raise HTTPException(status_code=400, detail="Invalid model key")
     
