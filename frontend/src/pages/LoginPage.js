@@ -16,6 +16,25 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({ email: '', password: '' });
 
+  // Helper function to extract error message from API response
+  const getErrorMessage = (error) => {
+    const detail = error.response?.data?.detail;
+    
+    // If detail is an array (Pydantic validation errors)
+    if (Array.isArray(detail)) {
+      // Extract the message from the first validation error
+      return detail[0]?.msg || 'Validation failed';
+    }
+    
+    // If detail is a string, return it directly
+    if (typeof detail === 'string') {
+      return detail;
+    }
+    
+    // Fallback error message
+    return 'Invalid credentials';
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -25,7 +44,7 @@ export default function LoginPage() {
       toast.success('Welcome back!');
       navigate('/');
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Invalid credentials');
+      toast.error(getErrorMessage(error));
     } finally {
       setLoading(false);
     }

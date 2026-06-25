@@ -16,6 +16,25 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({ name: '', email: '', password: '' });
 
+  // Helper function to extract error message from API response
+  const getErrorMessage = (error) => {
+    const detail = error.response?.data?.detail;
+    
+    // If detail is an array (Pydantic validation errors)
+    if (Array.isArray(detail)) {
+      // Extract the message from the first validation error
+      return detail[0]?.msg || 'Validation failed';
+    }
+    
+    // If detail is a string, return it directly
+    if (typeof detail === 'string') {
+      return detail;
+    }
+    
+    // Fallback error message
+    return 'Registration failed';
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     
@@ -31,7 +50,7 @@ export default function RegisterPage() {
       toast.success('Account created successfully!');
       navigate('/');
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Registration failed');
+      toast.error(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
