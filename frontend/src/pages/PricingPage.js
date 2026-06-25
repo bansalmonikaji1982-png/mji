@@ -426,7 +426,9 @@ export default function PricingPage() {
                   Back to Chat
                 </Button>
                 <Button variant="outline" asChild>
-                  <a href="mailto:support@niveai.com">Contact Support</a>
+                  <a href="mailto:ankitbansalmicrosoftazure@gmail.com?subject=Nive AI Support Request&body=Hi, I need help with...">
+                    Contact Support
+                  </a>
                 </Button>
               </div>
               
