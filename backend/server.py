@@ -799,7 +799,62 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     user = await db.users.find_one({"id": payload['user_id']})
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
+    
+    # Check and renew monthly credits if needed
+    await check_and_renew_monthly_credits(user['id'])
+    
     return serialize_doc(user)
+
+async def check_and_renew_monthly_credits(user_id: str):
+    """Check if user's monthly credits need to be renewed"""
+    subscription = await db.subscriptions.find_one({"user_id": user_id, "status": "active"})
+    if not subscription:
+        return
+    
+    credits_doc = await db.user_credits.find_one({"user_id": user_id})
+    if not credits_doc:
+        # Initialize credits if not exists
+        await db.user_credits.insert_one({
+            "user_id": user_id,
+            "balance": subscription.get('credits_per_month', 50),
+            "last_renewed_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc)
+        })
+        return
+    
+    # Check if credits need renewal (monthly)
+    last_renewed = credits_doc.get('last_renewed_at')
+    if not last_renewed:
+        last_renewed = credits_doc.get('updated_at', datetime.now(timezone.utc))
+    
+    current_time = datetime.now(timezone.utc)
+    days_since_renewal = (current_time - last_renewed).days
+    
+    # Renew credits if 30+ days have passed
+    if days_since_renewal >= 30:
+        credits_to_add = subscription.get('credits_per_month', 50)
+        
+        # For unlimited plans, keep it as -1
+        if credits_to_add == -1:
+            await db.user_credits.update_one(
+                {"user_id": user_id},
+                {"$set": {
+                    "balance": -1,
+                    "last_renewed_at": current_time,
+                    "updated_at": current_time
+                }}
+            )
+        else:
+            # Reset credits to monthly allocation
+            await db.user_credits.update_one(
+                {"user_id": user_id},
+                {"$set": {
+                    "balance": credits_to_add,
+                    "last_renewed_at": current_time,
+                    "updated_at": current_time
+                }}
+            )
+            logger.info(f"Monthly credits renewed for user {user_id}: {credits_to_add} credits")
 
 # ==================== AUTH ROUTES ====================
 
@@ -856,7 +911,11 @@ async def register(request: Request, data: UserRegister):
     # Give free credits
     await db.user_credits.update_one(
         {"user_id": user_id},
-        {"$set": {"balance": 50, "updated_at": datetime.now(timezone.utc)}},
+        {"$set": {
+            "balance": 50,
+            "last_renewed_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc)
+        }},
         upsert=True
     )
     
@@ -1637,9 +1696,25 @@ async def verify_payment(data: VerifyPaymentRequest, user: dict = Depends(get_cu
             "started_at": datetime.now(timezone.utc), "expires_at": datetime.now(timezone.utc) + timedelta(days=30)
         })
         if plan['credits'] > 0:
-            await db.user_credits.update_one({"user_id": user['id']}, {"$set": {"balance": plan['credits']}}, upsert=True)
+            await db.user_credits.update_one(
+                {"user_id": user['id']},
+                {"$set": {
+                    "balance": plan['credits'],
+                    "last_renewed_at": datetime.now(timezone.utc),
+                    "updated_at": datetime.now(timezone.utc)
+                }},
+                upsert=True
+            )
         elif plan['credits'] == -1:
-            await db.user_credits.update_one({"user_id": user['id']}, {"$set": {"balance": -1}}, upsert=True)  # Unlimited
+            await db.user_credits.update_one(
+                {"user_id": user['id']},
+                {"$set": {
+                    "balance": -1,
+                    "last_renewed_at": datetime.now(timezone.utc),
+                    "updated_at": datetime.now(timezone.utc)
+                }},
+                upsert=True
+            )  # Unlimited
         return {"success": True, "type": "subscription", "plan": plan['name'], "credits": plan['credits']}
     elif order['plan_type'] == 'credits':
         pack = CREDIT_PACKS[order['plan_id']]
@@ -1659,7 +1734,15 @@ async def activate_free_plan(user: dict = Depends(get_current_user)):
         "status": "active", "credits_per_month": 50,
         "started_at": datetime.now(timezone.utc), "expires_at": None
     })
-    await db.user_credits.update_one({"user_id": user['id']}, {"$set": {"balance": 50}}, upsert=True)
+    await db.user_credits.update_one(
+        {"user_id": user['id']},
+        {"$set": {
+            "balance": 50,
+            "last_renewed_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc)
+        }},
+        upsert=True
+    )
     return {"success": True, "credits": 50}
 
 
