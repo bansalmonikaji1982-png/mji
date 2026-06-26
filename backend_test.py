@@ -34,6 +34,51 @@ class NiveAITester:
             self.log_test("Health Check", False, f"Error: {str(e)}")
             return False
 
+    def test_register(self, email=None, password=None, name=None):
+        """Test registration with valid Gmail address"""
+        if email is None:
+            # Generate unique email for testing
+            timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+            email = f"test{timestamp}@gmail.com"
+        if password is None:
+            password = "StrongPass@2k24!"  # Strong password without sequential chars
+        if name is None:
+            name = "Test User"
+        
+        try:
+            response = requests.post(
+                f"{self.base_url}/auth/register",
+                json={"email": email, "password": password, "name": name},
+                timeout=10
+            )
+            if response.status_code == 200:
+                data = response.json()
+                if 'access_token' in data and 'user' in data:
+                    self.token = data['access_token']
+                    user_email = data['user'].get('email')
+                    # Verify email matches what we sent
+                    email_matches = user_email == email
+                    self.log_test(
+                        "Register with Gmail", 
+                        email_matches, 
+                        f"Registered {email}, returned {user_email}"
+                    )
+                    return email_matches
+                else:
+                    self.log_test("Register with Gmail", False, "Missing access_token or user in response")
+                    return False
+            else:
+                error_detail = response.json().get('detail', 'Unknown error') if response.text else 'No response'
+                self.log_test(
+                    "Register with Gmail", 
+                    False, 
+                    f"Status: {response.status_code}, Error: {error_detail}"
+                )
+                return False
+        except Exception as e:
+            self.log_test("Register with Gmail", False, f"Error: {str(e)}")
+            return False
+
     def test_login(self, email="demo@niveai.com", password="demo123"):
         """Test login and get token"""
         try:
@@ -332,6 +377,9 @@ class NiveAITester:
         
         # Auth tests
         print("\n🔐 Authentication Tests:")
+        # Test registration first (bug fix verification)
+        self.test_register()
+        
         if not self.test_login():
             print("\n⚠️  Login failed - skipping authenticated tests")
             return False
