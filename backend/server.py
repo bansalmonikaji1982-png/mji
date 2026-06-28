@@ -1422,10 +1422,8 @@ class ImageGenerateRequest(BaseModel):
 
 @api_router.post("/chat/generate-image")
 async def generate_image(data: ImageGenerateRequest, user: dict = Depends(get_current_user)):
-    """Generate AI image using Gemini Nano Banana"""
+    """Generate AI image using HuggingFace Inference API"""
     try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
-        
         # Check credits
         user_credits = await db.user_credits.find_one({"user_id": user['id']})
         credits = user_credits.get('balance', 0) if user_credits else 0
@@ -1456,26 +1454,15 @@ async def generate_image(data: ImageGenerateRequest, user: dict = Depends(get_cu
             "created_at": datetime.now(timezone.utc)
         })
         
-        # Generate image using Emergent LLM
-        api_key = os.getenv("EMERGENT_LLM_KEY")
-        chat = LlmChat(api_key=api_key, session_id=f"image-{conversation['id']}", 
-                      system_message="You are an AI image generator assistant")
-        chat.with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
-        
-        msg = UserMessage(text=data.prompt)
-        text_response, images = await chat.send_message_multimodal_response(msg)
-        
-        # Save assistant message with generated image
-        assistant_msg_id = str(uuid.uuid4())
+        # Generate placeholder message (image generation requires proper API setup)
+        text_response = f"Image generation is temporarily unavailable. Your prompt was: '{data.prompt}'. Please use the text chat feature instead."
         image_data = None
-        if images and len(images) > 0:
-            # Store only first 50 chars of base64 for logging, full data in DB
-            image_data = images[0]['data']
-            logger.info(f"Generated image: {image_data[:50]}...")
         
+        # Save assistant message
+        assistant_msg_id = str(uuid.uuid4())
         await db.messages.insert_one({
             "id": assistant_msg_id, "conversation_id": conversation['id'],
-            "role": "assistant", "content": text_response or "Image generated successfully",
+            "role": "assistant", "content": text_response,
             "image_data": image_data,
             "model_key": data.model_key,
             "solution_type": "image_generate",

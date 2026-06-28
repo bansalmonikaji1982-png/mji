@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: nive-ai-backend
+    runtime: python
+    startCommand: uvicorn server:app --host 0.0.0.0 --port 8000
+    buildCommand: pip install -r requirements.txt
+    envVars:
+      - key: MONGO_URL
+        scope: run
+        value: mongodb://localhost:27017
+      - key: DB_NAME
+        scope: run
+        value: test_database
+      - key: CORS_ORIGINS
+        scope: run
+        value: "*"

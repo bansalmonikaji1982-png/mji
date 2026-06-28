@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: nive-ai-backend
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11
+      - key: MONGO_URL
+        sync: false
+      - key: DB_NAME
+        value: test_database
+      - key: CORS_ORIGINS
+        value: https://nive-ai.netlify.app
